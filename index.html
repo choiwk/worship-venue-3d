@@ -56,7 +56,46 @@
   @keyframes creep{to{width:24%}}
   #ptext{font-size:16px;color:rgba(255,255,255,.6);margin-bottom:14px;min-height:16px}
   .card button:disabled{opacity:.35}
+  #lost{position:fixed;inset:0;z-index:9;display:grid;place-items:center;background:#060505;color:#e9e4da;font-size:22px}
+  #lost[hidden]{display:none}
   #who{position:fixed;right:12px;top:52px;font-size:16px;color:rgba(255,255,255,.7);z-index:5;pointer-events:none;text-align:right}
+  /* 기도제목 접수 현황 · 트리 버튼 · 채팅 */
+  #prayCount{position:fixed;left:12px;top:52px;z-index:5;pointer-events:none;font-size:17px;color:#f3dca8;
+    background:rgba(18,16,14,.62);border:1px solid rgba(243,220,168,.22);border-radius:999px;padding:4px 12px}
+  #treeBtn{position:fixed;left:50%;bottom:84px;transform:translateX(-50%);z-index:5;background:#8e2a2a;color:#fff7ec;border-color:#b9474a;font-size:18px;padding:9px 18px}
+  #chat{position:fixed;left:50%;bottom:34px;transform:translateX(-50%);width:min(420px,calc(100vw - 360px));display:flex;gap:6px;z-index:5;margin:0}
+  #chat input{flex:1;min-width:0;font:inherit;font-size:17px;color:#fff;background:rgba(18,16,14,.72);border:1px solid rgba(255,255,255,.22);
+    border-radius:999px;padding:8px 14px;outline:none;-webkit-user-select:text;user-select:text;touch-action:auto}
+  #chat input:focus{border-color:#e9b46a}
+  #chat button{background:#e9e4da;color:#191613;border-color:#e9e4da;font-weight:600}
+  @media (max-width:700px){#chat{left:12px;right:12px;width:auto;transform:none;bottom:164px}#treeBtn{bottom:214px}}
+  /* 기도제목 작성: 트리를 화면 가득 비춘 뒤 흐리게 덮고 카드를 띄움 */
+  #pray{position:fixed;inset:0;z-index:8;display:grid;place-items:center;padding:16px;box-sizing:border-box;
+    background:radial-gradient(ellipse at center,rgba(40,24,10,.1),rgba(8,5,3,.48));
+    -webkit-backdrop-filter:blur(12px) saturate(1.1);backdrop-filter:blur(12px) saturate(1.1);
+    opacity:0;transition:opacity .45s ease;-webkit-user-select:auto;user-select:auto;touch-action:auto}
+  #pray.on{opacity:1}
+  #pray[hidden]{display:none}
+  .pcard{width:min(400px,100%);box-sizing:border-box;background:linear-gradient(#fbf5e8,#f3e8d2);color:#3a2a1e;border:1px solid #e2cfa5;
+    border-radius:16px;padding:22px 20px 16px;box-shadow:0 18px 50px rgba(0,0,0,.45);text-align:center;
+    transform:translateY(14px) scale(.94);transition:transform .5s cubic-bezier(.2,.8,.2,1)}
+  #pray.on .pcard{transform:none}
+  .pcard .pk{margin:0;font-size:20px;color:#8e2a2a}
+  .pcard h2{margin:2px 0 4px;font-size:27px;font-weight:400;text-wrap:balance}
+  .pcard .pl{margin:0 0 14px;font-size:18px;color:#6a5444}
+  .pcard textarea{width:100%;box-sizing:border-box;min-height:132px;resize:none;font:inherit;font-size:19px;line-height:1.5;color:#2e2219;
+    background:#fffdf7 repeating-linear-gradient(transparent 0 27.5px,rgba(176,138,79,.18) 27.5px 28.5px);
+    border:1px solid #dcc69c;border-radius:10px;padding:8px 12px;outline:none;-webkit-user-select:text;user-select:text;touch-action:auto}
+  .pcard textarea:focus{border-color:#b08a4f;box-shadow:0 0 0 3px rgba(176,138,79,.2)}
+  .pmeta{display:flex;justify-content:space-between;gap:10px;margin-top:6px;font-size:14px;color:#8a7360;text-align:left}
+  .pmeta span:last-child{flex:0 0 auto;font-variant-numeric:tabular-nums}
+  #prayMsg{min-height:22px;margin:8px 0 4px;font-size:16px;color:#8e2a2a}
+  .pbtn{display:flex;gap:8px}
+  .pbtn button{flex:1;padding:10px;border-radius:12px;font-size:19px;background:transparent;color:#5a4636;border-color:#d8c4a0;-webkit-backdrop-filter:none;backdrop-filter:none}
+  .pbtn #praySend{background:#8e2a2a;color:#fff7ec;border-color:#8e2a2a}
+  .pbtn button:disabled{opacity:.45;cursor:default}
+  button:focus-visible,#chat input:focus-visible{outline:2px solid #e9b46a;outline-offset:2px}
+  @media (prefers-reduced-motion:reduce){#pray,.pcard{transition:none}}
 </style>
 </head>
 <body>
@@ -78,6 +117,24 @@
   <button id="bCrowd" class="on">관객</button>
 </div>
 <div id="who"></div>
+<div id="lost" role="status" hidden>화면을 다시 준비하는 중…</div>
+<div id="prayCount" role="status" hidden></div>
+<button id="treeBtn" hidden>기도제목 적기</button>
+<form id="chat" autocomplete="off" hidden>
+  <input id="chatIn" maxlength="60" placeholder="대화하기 (Enter로 보내기)" enterkeyhint="send" aria-label="채팅 메시지">
+  <button type="submit">보내기</button>
+</form>
+<div id="pray" role="dialog" aria-modal="true" aria-labelledby="prayTitle" hidden>
+  <div class="pcard">
+    <p class="pk">예배자 여러분!</p>
+    <h2 id="prayTitle">2026년 한 해도 수고 많으셨습니다!</h2>
+    <p class="pl">하나님께 드리고 싶은 기도제목을 작성해보세요.</p>
+    <textarea id="prayIn" maxlength="200" rows="5" aria-label="기도제목" aria-describedby="prayNote" placeholder="한 해를 돌아보며, 마음에 있는 기도제목을 적어 주세요."></textarea>
+    <div class="pmeta"><span id="prayNote">이름 없이 카드로만 트리에 달리고, 내용은 다른 사람에게 보이지 않아요.</span><span id="prayLen">0 / 200</span></div>
+    <p id="prayMsg" role="status"></p>
+    <div class="pbtn"><button type="button" id="prayCancel">닫기</button><button type="button" id="praySend">트리에 달기</button></div>
+  </div>
+</div>
 <div hidden><!-- 화면에서 뺀 옵션(조명·그리드·정보). 코드가 참조하므로 숨긴 채로 둠 -->
   <button id="bShow" class="on"></button><button id="bRehearsal"></button><button id="bLight"></button><button id="bGrid"></button><button id="bInfo"></button>
 </div>
@@ -167,6 +224,12 @@ const SHOW = {
                a0: 5.3, b0: 5.3, depth: 16, rowGap: 1.1, pitch: 0.95, aisle: 1.5 },   // 1인당 약 1㎡(서서 예배하는 여유 간격), 가까운 줄부터 195명   // 회중 첫 줄 타원(반축)과 줄 깊이
   standDist: 5.35, standWallGap: 1.3, standHeight: 4.0, standAxis: 'NS',   // NS = 좌·우 측벽 앞
 };
+/* 크리스마스트리: 뒤쪽 회중 북쪽 가장자리(입장 위치에서 오른쪽 앞에 보임). 둘레 clear(m)만큼 회중을 비워 둠 */
+const TREE = { X: 19.8, Y: 13.9, r: 1.0, clear: 2.3, near: 3.2 };
+/* 기도제목 저장소: 메인 사이트(Worship_Concert)와 같은 Supabase 프로젝트. 표·함수 만들기는 supabase/venue_prayers.sql
+   key = 공개용 anon 키(브라우저에 보여도 되는 키). 비어 있으면 이 기기에만 저장하는 미리보기 모드로 동작 */
+const PRAY_DB = { url: 'https://kjlaluzoeygsqojnioce.supabase.co', key: '' };
+const CARD_MAX = 60;   // 트리에 달리는 카드 최대 수 (기도제목 접수는 제한 없음)
 const L = VENUE.length, Wd = VENUE.width, HW = Wd / 2, C = SHOW.center;
 const P = (X, Y, h = 0) => new THREE.Vector3(X, h, -Y);
 const roofAt = Y => VENUE.eave + (VENUE.ridge - VENUE.eave) * (1 - Math.abs(Y - HW) / HW);
@@ -591,12 +654,43 @@ const GEO = {
   head: new THREE.SphereGeometry(0.1, 10, 8).scale(0.88, 1.13, 1.0),
   hair: new THREE.SphereGeometry(0.105, 10, 7, 0, Math.PI * 2, 0, Math.PI * 0.56).scale(0.93, 1.15, 1.05),
   longHair: new THREE.SphereGeometry(0.1, 8, 6).scale(1.0, 1.6, 0.55),
+  // 머리 모양 (얼굴 쪽 = +z)
+  bob: new THREE.SphereGeometry(0.118, 12, 8, Math.PI / 2 + 0.75, Math.PI * 2 - 1.5, 0, Math.PI * 0.66).scale(0.95, 1.12, 1.04),
+  curl: mergeGeometries([[0, 0.06, 0], [0.06, 0.045, 0.02], [-0.06, 0.045, 0.02], [0.05, 0.04, -0.05], [-0.05, 0.04, -0.05], [0, 0.035, -0.07], [0.03, 0.075, -0.02], [-0.03, 0.075, -0.02], [0.075, 0, -0.02], [-0.075, 0, -0.02], [0, 0, -0.085]]
+    .map(([x, y, z]) => new THREE.SphereGeometry(0.045, 6, 5).translate(x, y, z))),
+  wave: mergeGeometries([[0, 0.05, 0, 0.075], [0.05, -0.03, 0.01, 0.06], [-0.05, -0.03, 0.01, 0.06], [0.055, -0.11, 0, 0.055], [-0.055, -0.11, 0, 0.055], [0.04, -0.18, 0, 0.05], [-0.04, -0.18, 0, 0.05]]
+    .map(([x, y, z, r]) => new THREE.SphereGeometry(r, 7, 5).translate(x, y, z))).scale(1, 1, 0.7),
+  bun: new THREE.SphereGeometry(0.055, 8, 6),
+  tail: new THREE.CapsuleGeometry(0.035, 0.16, 2, 6),
+  // 옷 모양
+  turtle: new THREE.CylinderGeometry(0.058, 0.07, 0.07, 10),
+  hood: new THREE.SphereGeometry(0.1, 8, 6).scale(1.25, 0.6, 0.75),
+  coat: new THREE.CylinderGeometry(0.165, 0.2, 0.42, 10).scale(1, 1, 0.62),
+  lapel: new THREE.TorusGeometry(0.085, 0.03, 5, 12).rotateX(Math.PI / 2).scale(1, 1, 0.75),
+  collar: new THREE.TorusGeometry(0.062, 0.018, 5, 12).rotateX(Math.PI / 2),
+  scarf: mergeGeometries([new THREE.TorusGeometry(0.068, 0.03, 6, 12).rotateX(Math.PI / 2), new THREE.BoxGeometry(0.06, 0.18, 0.02).translate(0.04, -0.1, 0.07)]),
 };
+/* 외형 조합: 머리 7 × 옷 4 × 색. k가 다르면 서로소 간격으로 골라 앞의 77명까지는 같은 조합이 나오지 않음 */
+const LOOK = {
+  hair: ['short', 'curly', 'bob', 'long', 'wave', 'bun', 'ponytail'],
+  fit: ['knit', 'coat', 'hood', 'shirt'],
+  tops: [0x8e2a2a, 0x2f4f3a, 0xe6dccb, 0x6b4a33, 0x24304a, 0xa07a52, 0x3d5a40, 0x6b1f24, 0xd8ccb4, 0x2b2b2f, 0x7a746b],   // 레드·그린·아이보리·브라운 + 차분한 색
+  bottoms: [0x1e2230, 0x2a2622, 0x3a3f4a, 0x151517, 0x5a4c3e, 0x262a33],
+  hairs: [0x15110e, 0x2b2018, 0x3a2a1e, 0x4e3626, 0x231a14, 0x5f4330],
+  skins: [0xcba488, 0xc49a7c, 0xbd9272, 0xd0ac92],
+  acc: [0x8e2a2a, 0x2f4f3a, 0xe9dfcc, 0xb08a4f],
+};
+function lookOf(k, base = {}) {
+  const at = (a, s) => a[(k * s % a.length + a.length) % a.length], outfit = at(LOOK.fit, 3);
+  return { hairStyle: at(LOOK.hair, 1), outfit, top: at(LOOK.tops, 5), bottom: at(LOOK.bottoms, 1), hair: at(LOOK.hairs, 5), skin: at(LOOK.skins, 3),
+           acc: outfit === 'shirt' ? 0xefe7d8 : at(LOOK.acc, 1), scarf: k % 3 === 0 && outfit !== 'shirt', ...base };
+}
 function makePerson(o = {}) {
   const g = new THREE.Group();
   const mats = o.mats ?? {
     top: std({ color: o.top ?? 0x444444, roughness: 0.92 }), bottom: std({ color: o.bottom ?? 0x1e1e22, roughness: 0.92 }),
     skin: std({ color: o.skin ?? 0xc9a184, roughness: 0.7 }), hair: std({ color: o.hair ?? 0x15110e, roughness: 0.8 }), shoe: std({ color: o.shoe ?? 0x0f0f10, roughness: 0.6 }),
+    acc: std({ color: o.acc ?? 0x8e2a2a, roughness: 0.9 }),
   };
   const add = (parent, geo, cat, x = 0, y = 0, z = 0) => { const m = new THREE.Mesh(geo, mats[cat]); m.position.set(x, y, z); m.userData.cat = cat; m.castShadow = m.receiveShadow = true; parent.add(m); return m; };
   const seated = !!o.seated, hip = seated ? 0.54 : 0.9, legs = [], arms = [];
@@ -608,8 +702,19 @@ function makePerson(o = {}) {
   }
   add(g, GEO.torso, 'top', 0, hip, 0);
   add(g, GEO.neck, 'skin', 0, hip + 0.62, 0); add(g, GEO.head, 'skin', 0, hip + 0.745, 0);
-  add(g, GEO.hair, 'hair', 0, hip + 0.752, -0.012).rotation.x = -0.3;
-  if (o.longHair) add(g, GEO.longHair, 'hair', 0, hip + 0.63, -0.075);
+  const hs = o.hairStyle ?? (o.longHair ? 'long' : 'short');
+  if (hs === 'bob') add(g, GEO.bob, 'hair', 0, hip + 0.735, -0.008);
+  else if (hs === 'curly') add(g, GEO.curl, 'hair', 0, hip + 0.752, -0.01);
+  else add(g, GEO.hair, 'hair', 0, hip + 0.752, -0.012).rotation.x = -0.3;
+  if (hs === 'long') add(g, GEO.longHair, 'hair', 0, hip + 0.63, -0.075);
+  if (hs === 'wave') add(g, GEO.wave, 'hair', 0, hip + 0.66, -0.08);
+  if (hs === 'bun') add(g, GEO.bun, 'hair', 0, hip + 0.84, -0.06);
+  if (hs === 'ponytail') add(g, GEO.tail, 'hair', 0, hip + 0.68, -0.115).rotation.x = 0.25;
+  if (o.outfit === 'knit') add(g, GEO.turtle, 'top', 0, hip + 0.6, 0);
+  if (o.outfit === 'hood') add(g, GEO.hood, 'top', 0, hip + 0.57, -0.105);
+  if (o.outfit === 'coat') { if (!seated) add(g, GEO.coat, 'top', 0, hip - 0.12, 0); add(g, GEO.lapel, 'top', 0, hip + 0.565, 0.01); }
+  if (o.outfit === 'shirt') add(g, GEO.collar, 'acc', 0, hip + 0.575, 0.012);
+  if (o.scarf) add(g, GEO.scarf, 'acc', 0, hip + 0.575, 0);
   const pose = o.arms ?? [[0.06, 0.07, 0.25], [0.06, 0.07, 0.25]];
   [-1, 1].forEach((sx, i) => {
     const [fw, out, bend] = pose[i];
@@ -782,40 +887,42 @@ const MIXER = [S.depth + S.step + 1.15, HW + SHOW.right * (HW - 1.5)];
 const performers = [];
 {
   const R = SHOW.ringR, SB = [C.X, C.Y];        // 원 가운데: 마이크·믹서 연결 박스
-  const looks = [
-    { top: 0xcfc8b8, bottom: 0x202026, arms: [[2.5, 0.25, 0.35], [0.06, 0.07, 0.25]], h: 1.64, longHair: true },
-    { top: 0x283047, bottom: 0x7d6f5a, arms: [[0.3, 0.02, 1.9], [0.3, 0.02, 1.9]], h: 1.73 },
-    { top: 0x5b2a2d, bottom: 0x1b1b1e, arms: [[0.06, 0.07, 0.25], [2.4, 0.3, 0.4]], h: 1.62, longHair: true },
-    { top: 0x4a5241, bottom: 0x232327, arms: [[0.1, 0.1, 0.6], [0.1, 0.1, 0.6]], h: 1.75 },
-    { top: 0xb7a78c, bottom: 0x2a2f3a, arms: [[2.3, 0.4, 0.3], [2.3, 0.4, 0.3]], h: 1.66, longHair: true },
-    { top: 0x1c1c1f, bottom: 0x4f4840, arms: [[0.3, 0.02, 1.8], [0.06, 0.07, 0.25]], h: 1.74 },
-    { top: 0x8e8474, bottom: 0x1d2028, arms: [[0.06, 0.07, 0.25], [0.3, 0.02, 1.8]], h: 1.56, longHair: true },
+  const looks = [   // 싱어 7명: 머리·옷·색이 서로 겹치지 않게
+    { top: 0xe6dccb, bottom: 0x202026, hairStyle: 'long', outfit: 'knit', scarf: true, acc: 0x8e2a2a, hair: 0x2b2018, arms: [[2.5, 0.25, 0.35], [0.06, 0.07, 0.25]], h: 1.64 },
+    { top: 0xa07a52, bottom: 0x2a2622, hairStyle: 'short', outfit: 'coat', hair: 0x15110e, arms: [[0.3, 0.02, 1.9], [0.3, 0.02, 1.9]], h: 1.73 },
+    { top: 0x8e2a2a, bottom: 0x1b1b1e, hairStyle: 'wave', outfit: 'knit', hair: 0x4e3626, arms: [[0.06, 0.07, 0.25], [2.4, 0.3, 0.4]], h: 1.62 },
+    { top: 0x3d5a40, bottom: 0x232327, hairStyle: 'curly', outfit: 'hood', hair: 0x231a14, arms: [[0.1, 0.1, 0.6], [0.1, 0.1, 0.6]], h: 1.75 },
+    { top: 0xd8ccb4, bottom: 0x2a2f3a, hairStyle: 'bob', outfit: 'coat', scarf: true, acc: 0x2f4f3a, hair: 0x3a2a1e, arms: [[2.3, 0.4, 0.3], [2.3, 0.4, 0.3]], h: 1.66 },
+    { top: 0x24304a, bottom: 0x4f4840, hairStyle: 'short', outfit: 'shirt', acc: 0xefe7d8, hair: 0x5f4330, arms: [[0.3, 0.02, 1.8], [0.06, 0.07, 0.25]], h: 1.74 },
+    { top: 0x2f4f3a, bottom: 0x1d2028, hairStyle: 'ponytail', outfit: 'knit', hair: 0x15110e, arms: [[0.06, 0.07, 0.25], [0.3, 0.02, 1.8]], h: 1.56 },
   ];
   SHOW.vocals.forEach((deg, i) => {
-    const p = makePerson(looks[i]); place(p.g, deg, R); faceCenter(p.g); dyn.add(p.g); performers.push({ ...p, ph: i * 1.3 });
+    const p = makePerson(looks[i]); place(p.g, deg, R); faceCenter(p.g); dyn.add(p.g); performers.push({ ...p, ph: i * 1.3, role: 'vocal', y0: p.g.position.y });
     const st = makeMicStand(); place(st, deg, R - 0.34); faceCenter(st, true); dyn.add(st);
     cable([polar(deg, R - 0.34), polar(deg + 6, 1.6), SB]);
     blockers.push([...polar(deg, R), 0.38]);
   });
   for (const [deg, bass, col, ampDeg] of [[SHOW.bass, true, 0x2a2420, SHOW.bass + 5 * SHOW.right], [SHOW.guitar, false, 0x7c2420, SHOW.guitar + 5 * SHOW.right]]) {
-    const p = makePerson({ top: bass ? 0x34343a : 0xa8a193, bottom: 0x1a1a1e, arms: [[0.25, 0.08, 1.45], [0.6, 0.42, 0.55]], h: bass ? 1.74 : 1.71 });
+    const p = makePerson(bass ? { top: 0x2b2b2f, bottom: 0x1a1a1e, hairStyle: 'short', outfit: 'hood', hair: 0x231a14, arms: [[0.25, 0.08, 1.45], [0.6, 0.42, 0.55]], h: 1.74 }
+                              : { top: 0x6b1f24, bottom: 0x2a2f3a, hairStyle: 'curly', outfit: 'shirt', acc: 0xefe7d8, hair: 0x3a2a1e, arms: [[0.25, 0.08, 1.45], [0.6, 0.42, 0.55]], h: 1.71 });
     const gt = makeGuitar(bass, col); gt.position.set(0.03, p.hip + 0.12, 0.17); gt.rotation.z = 0.32; p.g.add(gt);
-    place(p.g, deg, R); faceCenter(p.g); dyn.add(p.g); performers.push({ ...p, ph: deg });
+    place(p.g, deg, R); faceCenter(p.g); dyn.add(p.g); performers.push({ ...p, ph: deg, role: bass ? 'bass' : 'guitar' });
     const amp = bass ? makeAmp(0.6, 0.78, 0.4) : makeAmp(0.6, 0.5, 0.28); place(amp, ampDeg, 4.3); faceCenter(amp); dyn.add(amp);
     cable([polar(deg, R + 0.1), polar((deg + ampDeg) / 2, R + 0.6), polar(ampDeg, 4.05)]);
     blockers.push([...polar(deg, R), 0.42], [...polar(ampDeg, 4.3), 0.45]);
   }
   // 드럼
   const kit = makeDrums(); place(kit, SHOW.drums, R - 0.75); faceCenter(kit); dyn.add(kit);
-  const drummer = makePerson({ top: 0x26262a, bottom: 0x2d2a26, seated: true, arms: [[0.75, 0.3, 1.0], [0.75, 0.3, 1.0]], h: 1.75 });
-  drummer.g.position.set(0, 0, -0.8); kit.add(drummer.g); performers.push({ ...drummer, ph: 4, seated: true });
+  const drummer = makePerson({ top: 0x7a746b, bottom: 0x2d2a26, hairStyle: 'short', outfit: 'knit', scarf: true, acc: 0x8e2a2a, hair: 0x15110e, seated: true, arms: [[0.75, 0.3, 1.0], [0.75, 0.3, 1.0]], h: 1.75 });
+  drummer.g.position.set(0, 0, -0.8); kit.add(drummer.g); performers.push({ ...drummer, ph: 4, seated: true, role: 'drum' });
   for (const a of drummer.arms) { const st = new THREE.Mesh(new THREE.CylinderGeometry(0.006, 0.008, 0.4, 5), std({ color: 0xc9a66b, roughness: 0.6 })); st.position.set(0, -0.3, 0.12); st.rotation.x = 1.2; a.el.add(st); }
   blockers.push([...polar(SHOW.drums, R - 0.2), 1.0]);
   // 건반 2대 (하나는 앉아서, 하나는 서서)
   SHOW.keys.forEach((deg, i) => {
     const seated = i === 0, kb = makeKeys(seated); place(kb, deg, R - 0.75); faceCenter(kb); dyn.add(kb);
-    const pl = makePerson(seated ? { top: 0xd9d3c6, bottom: 0x20242c, seated: true, arms: [[0.5, 0.05, 1.1], [0.5, 0.05, 1.1]], h: 1.7 } : { top: 0x3b4237, bottom: 0x18181b, arms: [[0.15, 0.05, 1.25], [0.15, 0.05, 1.25]], h: 1.68, longHair: true });
-    pl.g.position.set(0, 0, seated ? -0.56 : -0.42); kb.add(pl.g); performers.push({ ...pl, ph: 7 + i, seated: true });
+    const pl = makePerson(seated ? { top: 0xe6dccb, bottom: 0x20242c, hairStyle: 'bun', outfit: 'knit', hair: 0x4e3626, seated: true, arms: [[0.5, 0.05, 1.1], [0.5, 0.05, 1.1]], h: 1.7 }
+                                 : { top: 0x6b4a33, bottom: 0x18181b, hairStyle: 'long', outfit: 'coat', scarf: true, acc: 0xe9dfcc, hair: 0x2b2018, arms: [[0.15, 0.05, 1.25], [0.15, 0.05, 1.25]], h: 1.68 });
+    pl.g.position.set(0, 0, seated ? -0.56 : -0.42); kb.add(pl.g); performers.push({ ...pl, ph: 7 + i, seated: true, role: 'keys' });
     cable([polar(deg, R - 0.55), polar(deg - 14, 2.0), SB]);
     blockers.push([...polar(deg, R - 0.3), 0.85]);
   });
@@ -828,6 +935,8 @@ const performers = [];
   const sb = new THREE.Mesh(new THREE.BoxGeometry(0.45, 0.14, 0.3), M.blackMetal); sb.position.copy(P(SB[0], SB[1], CY + 0.07)); sb.castShadow = true; dyn.add(sb);
   const rr = SHOW.right;
   cable([SB, polar(180 - rr * 12, 1.5), polar(180 - rr * 24, 2.6), polar(180 - rr * 45, 4.2), polar(180 - rr * 70, 4.9), MIXER], 0.014);
+  // 연주 동작의 기준 자세 (애니메이션은 이 값에서 조금씩 움직임)
+  performers.forEach(p => { p.base = p.arms.map(a => ({ sx: a.sh.rotation.x, sz: a.sh.rotation.z, ex: a.el.rotation.x })); });
 }
 /* ---------- 음향: 믹서, 사이드필, 서브 메인 (메인 스피커 2대는 무대 양옆 벽에 기존 설치) ---------- */
 function makeSpeakerOnStand(h = 1.35) {
@@ -851,7 +960,7 @@ const soundBlock = [];
   const mk = (w, h, d, m, x, y, z) => { const b = new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m); b.position.set(x, y, z); b.castShadow = true; mx.add(b); return b; };
   mk(1.5, 0.04, 0.7, M.black, 0, 0.74, 0); for (const sx of [-0.7, 0.7]) for (const sz of [-0.3, 0.3]) mk(0.04, 0.72, 0.04, M.blackMetal, sx, 0.36, sz);
   mk(0.9, 0.1, 0.5, M.blackMetal, -0.15, 0.82, 0).rotation.x = -0.18; mk(0.34, 0.22, 0.02, M.black, 0.5, 0.9, -0.05).rotation.x = -0.3;
-  const eng = makePerson({ top: 0x2a2c33, bottom: 0x1c1c20, arms: [[0.4, 0.05, 1.0], [0.4, 0.05, 1.0]], h: 1.72 }); eng.g.position.set(0, 0, -0.62); mx.add(eng.g);
+  const eng = makePerson({ top: 0x2a2c33, bottom: 0x1c1c20, hairStyle: 'short', outfit: 'hood', arms: [[0.4, 0.05, 1.0], [0.4, 0.05, 1.0]], h: 1.72 }); eng.g.position.set(0, 0, -0.62); mx.add(eng.g);
   soundBlock.push([MIXER[0], MIXER[1], 1.5]); blockers.push([MIXER[0], MIXER[1], 0.9]);
 }
 
@@ -861,6 +970,10 @@ await loadStep(60, '회중이 모이는 중…');
 const VIEW_AUD = [C.X + SHOW.audience.a0 * Math.cos(-0.63), C.Y + SHOW.audience.b0 * Math.sin(-0.63)];
 const crowd = new THREE.Group(); dyn.add(crowd);
 const crowdSets = [];
+const CROWD_V = [   // 회중 외형 8가지(종류마다 인스턴싱 한 벌). 색은 사람마다 따로
+  { hairStyle: 'short', outfit: 'knit', scarf: true }, { hairStyle: 'long', outfit: 'coat' }, { hairStyle: 'curly', outfit: 'hood', up: 1 }, { hairStyle: 'bob', outfit: 'knit' },
+  { hairStyle: 'wave', outfit: 'shirt' }, { hairStyle: 'bun', outfit: 'coat', scarf: true }, { hairStyle: 'ponytail', outfit: 'hood', up: 1 }, { hairStyle: 'short', outfit: 'shirt' },
+];
 {
   const A = SHOW.audience, spots = [], d = SHOW.standDist, d2 = HW - SHOW.standWallGap, reserved = [[C.X - d, C.Y], [C.X + d, C.Y], [C.X, C.Y - d2], [C.X, C.Y + d2]];
   for (let gap = 0; gap <= A.depth && spots.length < A.count + A.back; gap += A.rowGap) {
@@ -875,23 +988,25 @@ const crowdSets = [];
       if (X > X_.x0 - 0.7 && Y < X_.y1 + 0.7) continue;
       if (Math.hypot(X - VIEW_AUD[0], Y - VIEW_AUD[1]) < 0.6 || Math.hypot(X - (L - 1.2), Y - 10.5) < 3.2) continue;
       if (reserved.some(([sx, sy]) => Math.hypot(X - sx, Y - sy) < 1.25) || soundBlock.some(([sx, sy, sr]) => Math.hypot(X - sx, Y - sy) < sr)) continue;
+      if (Math.hypot(X - TREE.X, Y - TREE.Y) < TREE.clear) continue;               // 크리스마스트리 둘레
       if (rnd() < 0.1) continue;
       spots.push({ h: X < S.depth ? S.h : 0, x: X + (rnd() - 0.5) * 0.16, z: -(Y + (rnd() - 0.5) * 0.16), s: 0.876 + rnd() * 0.113,   // 키 155~175cm (모델 기본 177cm)
-       w: 0.9 + rnd() * 0.2, rot: 0, ph: rnd() * 6.3, v: (rnd() < 0.15 ? 2 : 0) + (rnd() < 0.45 ? 1 : 0) });
+       w: 0.9 + rnd() * 0.2, rot: 0, ph: rnd() * 6.3, v: Math.floor(rnd() * CROWD_V.length) });
     }
   }
-  const tops = [0x1a1a1d, 0x25293a, 0xc4bfb3, 0x7a6f5c, 0x434a3e, 0x5f5f63, 0xa39478, 0x352a26, 0x1f2b40, 0xd2cfc8, 0x4f322d, 0x848c95, 0x111113, 0x2c2c30];
-  const bots = [0x151517, 0x1e222d, 0x33384a, 0x7b7263, 0x262629, 0x41444d], skins = [0xcba488, 0xc49a7c, 0xbd9272, 0xd0ac92], hairs = [0x100e0d, 0x18130f, 0x231a14, 0x33261b];
+  const tops = [...LOOK.tops, 0x1a1a1d, 0x25293a, 0x434a3e, 0x352a26, 0x848c95];
+  const bots = [0x151517, 0x1e222d, 0x33384a, 0x7b7263, 0x262629, 0x41444d], skins = LOOK.skins, hairs = [0x100e0d, 0x18130f, 0x231a14, 0x33261b, 0x4e3626, 0x5f4330];
   const pick = a => a[Math.floor(rnd() * a.length)], col = new THREE.Color();
-  const cm = { top: std({ roughness: 0.92 }), bottom: std({ roughness: 0.92 }), skin: std({ roughness: 0.7 }), hair: std({ roughness: 0.8 }), shoe: std({ color: 0x0f0f10, roughness: 0.6 }) };
-  for (let v = 0; v < 4; v++) {
+  const cm = { top: std({ roughness: 0.92 }), bottom: std({ roughness: 0.92 }), skin: std({ roughness: 0.7 }), hair: std({ roughness: 0.8 }), shoe: std({ color: 0x0f0f10, roughness: 0.6 }), acc: std({ roughness: 0.9 }) };
+  for (let v = 0; v < CROWD_V.length; v++) {
     const list = spots.filter(s => s.v === v); if (!list.length) continue;
-    const geos = bakePerson(makePerson({ longHair: !!(v & 1), arms: v & 2 ? [[2.6, 0.2, 0.3], [0.06, 0.07, 0.25]] : undefined }));
+    const cv = CROWD_V[v], geos = bakePerson(makePerson({ ...cv, arms: cv.up ? [[2.6, 0.2, 0.3], [0.06, 0.07, 0.25]] : undefined }));
     const meshes = {};
     for (const k in geos) { const m = new THREE.InstancedMesh(geos[k], cm[k], list.length); m.castShadow = m.receiveShadow = true; m.frustumCulled = false; crowd.add(m); meshes[k] = m; }
     list.forEach((s, i) => {
       s.rot = Math.atan2(P(C.X, C.Y).x - s.x, P(C.X, C.Y).z - s.z) + (rnd() - 0.5) * 0.3;
       meshes.top.setColorAt(i, col.setHex(pick(tops))); meshes.bottom.setColorAt(i, col.setHex(pick(bots))); meshes.skin.setColorAt(i, col.setHex(pick(skins))); meshes.hair.setColorAt(i, col.setHex(pick(hairs)));
+      if (meshes.acc) meshes.acc.setColorAt(i, col.setHex(cv.outfit === 'shirt' ? pick([0xefe7d8, 0xe2d8c4]) : pick(LOOK.acc)));
     });
     crowdSets.push({ list, meshes: Object.values(meshes) });
   }
@@ -920,7 +1035,8 @@ const gridGroup = new THREE.Group(); gridGroup.visible = false; scene.add(gridGr
 }
 
 /* ---------- avatar ---------- */
-const av = makePerson({ top: 0x9a7b3a, bottom: 0x262a33, h: 1.72 });
+const myLook = Math.floor(Math.random() * 1000);   // 입장할 때마다 다른 외형. 다른 접속자에게도 이 번호를 보내 같은 모습으로 보이게 함
+const av = makePerson(lookOf(myLook, { h: 1.72 }));
 const avatar = av.g; scene.add(avatar); avatar.position.copy(P(L - 3.4, HW));
 
 await loadStep(68, '마무리 장식 중…');
@@ -934,10 +1050,304 @@ function nameTag(text) {      // 배경 없이 흰 글씨 + 얇은 어두운 테
   g.fillStyle = '#fff'; g.fillText(text, 192, 50, 370);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
   const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, fog: false }));
-  s.scale.set(0.5, 0.125, 1); s.position.y = 1.9; return s;
+  s.scale.set(0.5, 0.125, 1); s.position.y = 1.9; s.userData.tag = true; return s;
 }
 function setTag(group, old, text) { if (old) { group.remove(old); old.material.map.dispose(); old.material.dispose(); } if (!text) return null; const s = nameTag(text); group.add(s); return s; }
-let myName = '', myTag = null;
+let myName = '', myTag = null, entered = false, prayOpen = false, treeFocus = 0;
+const treeBtn = document.getElementById('treeBtn');
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const FONT = '"SarangHaeAdeul", -apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+const rrect = (g, x, y, w, h, r) => { g.beginPath(); g.moveTo(x + r, y); g.arcTo(x + w, y, x + w, y + h, r); g.arcTo(x + w, y + h, x, y + h, r); g.arcTo(x, y + h, x, y, r); g.arcTo(x, y, x + w, y, r); g.closePath(); };
+
+/* ---------- 채팅 말풍선: 메타버스식 흰 말풍선(이름은 아래 이름표 그대로), 몇 초 뒤 사라짐 ---------- */
+const bubbles = new Map();          // 캐릭터 그룹 → { s, t0, life }
+const cleanMsg = s => typeof s === 'string' ? s.replace(/[\u0000-\u001f\u007f]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, 60) : '';
+const UI_FONT = '-apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Noto Sans KR", "Malgun Gothic", sans-serif';
+// 흰 둥근 상자 + 아래 꼬리. lines = [[글, 크기, 색, 굵기], …]
+function speechTex(lines, minW = 0) {
+  const c = document.createElement('canvas'), W = 512, pad = 26, gap = 8; let g = c.getContext('2d');
+  const font = ([, px, , wt]) => `${wt || 500} ${px}px ${UI_FONT}`;
+  const widths = lines.map(l => { g.font = font(l); return g.measureText(l[0]).width; });
+  const bh = pad * 2 + lines.reduce((s, l) => s + l[1], 0) + gap * (lines.length - 1), H = bh + 30;
+  c.width = W; c.height = H; g = c.getContext('2d');
+  const bw = Math.min(W - 20, Math.max(minW, ...widths) + pad * 2), bx = (W - bw) / 2;
+  g.shadowColor = 'rgba(0,0,0,0.25)'; g.shadowBlur = 10; g.shadowOffsetY = 3;
+  g.fillStyle = '#ffffff'; rrect(g, bx, 6, bw, bh - 6, Math.min(30, (bh - 6) / 2)); g.fill();
+  g.beginPath(); g.moveTo(W / 2 - 12, bh - 2); g.lineTo(W / 2, bh + 18); g.lineTo(W / 2 + 12, bh - 2); g.fill();
+  g.shadowColor = 'transparent'; g.textAlign = 'center'; g.textBaseline = 'top';
+  let y = 6 + pad - 4; lines.forEach(l => { g.font = font(l); g.fillStyle = l[2]; g.fillText(l[0], W / 2, y, bw - pad * 2); y += l[1] + gap; });
+  return { c, ratio: H / W };
+}
+function bubbleTex(msg) {
+  const g = document.createElement('canvas').getContext('2d'); g.font = `500 36px ${UI_FONT}`;
+  const lines = [], max = 420; let cur = '';
+  for (const ch of msg) { if (g.measureText(cur + ch).width > max) { lines.push(cur); cur = ch.trim() ? ch : ''; if (lines.length === 3) break; } else cur += ch; }
+  if (lines.length < 3) lines.push(cur); else if (cur) lines[2] = lines[2].slice(0, -1) + '…';
+  const { c, ratio } = speechTex(lines.map(l => [l, 36, '#222222', 500]), 90);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return { t, ratio };
+}
+function dropBubble(group) {
+  const b = bubbles.get(group); if (!b) return;
+  group.remove(b.s); b.s.material.map.dispose(); b.s.material.dispose(); bubbles.delete(group);
+}
+function showBubble(group, text) {
+  dropBubble(group);
+  const { t, ratio } = bubbleTex(text);
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, transparent: true, depthWrite: false, depthTest: false, fog: false, opacity: 0 }));
+  s.renderOrder = 20; s.center.set(0.5, 0); s.scale.set(0.9, 0.9 * ratio, 1); s.position.y = 2.0; group.add(s);
+  bubbles.set(group, { s, t0: performance.now() / 1000, life: 5 + Math.min(4, text.length / 15) });
+}
+const bw4 = new THREE.Vector3(), bw5 = new THREE.Vector3();
+function tickBubbles() {
+  if (!bubbles.size) return;
+  const now = performance.now() / 1000, list = [...bubbles.entries()].sort((a, b) => a[1].t0 - b[1].t0);
+  list.forEach(([group, b], i) => {
+    const age = now - b.t0; if (age > b.life) { dropBubble(group); return; }
+    b.s.material.opacity = Math.min(1, age / 0.25, (b.life - age) / 0.6);
+    group.getWorldPosition(bw4); let lift = 0;                     // 먼저 뜬 말풍선과 가까우면 한 칸 위로
+    for (let j = 0; j < i; j++) if (bubbles.has(list[j][0]) && list[j][0].getWorldPosition(bw5).setY(bw4.y).distanceTo(bw4) < 1.0) lift += 0.42;
+    b.s.position.y = 2.0 + lift / group.scale.y;
+  });
+}
+
+/* ---------- 크리스마스트리 (저폴리곤, 실시간 그림자·조명 추가 없이 스스로 빛나는 전구로 표현) ---------- */
+const tree = new THREE.Group(); tree.position.copy(P(TREE.X, TREE.Y)); dyn.add(tree);
+// 사진 속 트리처럼: 벽돌 화단 위 굵은 줄기, 아래로 처진 가지가 겹겹이 풍성한 전나무, 초록 리본, 빨강·금 장식, 흰·푸른 전구
+const TREE_BASE = 0.7, TREE_TOP = 2.9;                       // 잎이 시작·끝나는 높이(m). 화단 포함 전체 약 3m
+const treeR = y => y < TREE_BASE || y > TREE_TOP ? 0 : TREE.r * (TREE_TOP - y) / (TREE_TOP - TREE_BASE);
+const treeHit = new THREE.Mesh(new THREE.CylinderGeometry(1.15, 1.15, 3.4, 8), new THREE.MeshBasicMaterial({ visible: false })); treeHit.position.y = 1.7; tree.add(treeHit);
+let treeLights = null;
+{
+  const PL = 1.8, PH = 0.36, PT = 0.14;                      // 벽돌 화단(가로·높이·벽 두께)
+  const tBrick = mkTex(128, 64, (g, w, h) => {
+    g.fillStyle = '#4a2a20'; g.fillRect(0, 0, w, h);
+    for (let r = 0; r < 4; r++) for (let x = (r % 2) * -16; x < w; x += 32) { g.fillStyle = `rgb(${110 + Math.random() * 30 | 0},${58 + Math.random() * 16 | 0},${42 + Math.random() * 10 | 0})`; g.fillRect(x + 1.5, r * 16 + 1.5, 29, 13); }
+  });
+  const brick = std({ map: rep(tBrick, 3, 1.4), roughness: 0.9 });
+  for (const [w, d, x, z] of [[PL, PT, 0, PL / 2 - PT / 2], [PL, PT, 0, -PL / 2 + PT / 2], [PT, PL - 2 * PT, PL / 2 - PT / 2, 0], [PT, PL - 2 * PT, -PL / 2 + PT / 2, 0]]) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(w, PH, d), brick); b.position.set(x, PH / 2, z); b.receiveShadow = true; tree.add(b);
+  }
+  const snowMat = std({ color: 0xf4f6fb, roughness: 0.95, emissive: 0x1a1c22 });
+  const bed = new THREE.Mesh(new THREE.BoxGeometry(PL - 2 * PT, 0.04, PL - 2 * PT), snowMat); bed.position.y = PH - 0.05; tree.add(bed);   // 화단 안 눈
+  for (const [x, z] of [[1, 1], [-1, 1], [1, -1], [-1, -1]]) {                                  // 모서리 작은 랜턴
+    const lan = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.14, 0.1), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffb35c).multiplyScalar(1.8) }));
+    lan.position.set(x * (PL / 2 - PT / 2), PH + 0.07, z * (PL / 2 - PT / 2)); tree.add(lan);
+  }
+  // 굵은 줄기 + 뿌리
+  const bark = std({ color: 0x3e2a1f, roughness: 0.95 });
+  const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.2, 1.1, 9), bark); trunk.position.y = PH + 0.4; tree.add(trunk);
+  for (let k = 0; k < 5; k++) { const a = k * 1.257 + 0.3, rt = new THREE.Mesh(new THREE.ConeGeometry(0.08, 0.45, 6), bark); rt.position.set(Math.cos(a) * 0.17, PH + 0.08, Math.sin(a) * 0.17); rt.rotation.set(Math.sin(a) * 1.15, 0, -Math.cos(a) * 1.15); tree.add(rt); }
+  // 잎: 속 원뿔 1개 + 처진 가지 다발(같은 모양을 인스턴싱, 색 세 가지)
+  const leafMat = std({ roughness: 0.9, flatShading: true, emissive: 0x08140d });
+  const core = new THREE.Mesh(new THREE.ConeGeometry(TREE.r * 0.82, TREE_TOP - TREE_BASE + 0.15, 12), leafMat.clone()); core.material.color.set(0x1c3627); core.position.y = (TREE_BASE + TREE_TOP) / 2 + 0.07; tree.add(core);
+  const br = [];
+  for (let y = TREE_BASE; y < TREE_TOP - 0.12; y += 0.15) {
+    const r = treeR(y), n = Math.round(5 + 13 * r / TREE.r), off = rnd() * 6.283;
+    for (let k = 0; k < n; k++) br.push({ y, a: off + k / n * 6.283 + (rnd() - 0.5) * 0.3, len: r * (0.95 + rnd() * 0.2) + 0.12, droop: 0.32 + rnd() * 0.2 });
+  }
+  const branches = new THREE.InstancedMesh(new THREE.ConeGeometry(0.15, 1, 6).translate(0, 0.5, 0), leafMat, br.length);
+  const greens = [0x15291e, 0x1c3326, 0x223b2c, 0x1a2f23].map(c => new THREE.Color(c)), up = new THREE.Vector3(0, 1, 0), dv = new THREE.Vector3();
+  br.forEach((b, i) => {
+    dv.set(Math.cos(b.a) * Math.cos(b.droop), -Math.sin(b.droop), Math.sin(b.a) * Math.cos(b.droop));
+    q4.setFromUnitVectors(up, dv); const girth = 0.8 + b.len * 0.6;
+    m4.compose(v4.set(Math.cos(b.a) * 0.05, b.y + 0.1, Math.sin(b.a) * 0.05), q4, s4.set(girth, b.len, girth)); branches.setMatrixAt(i, m4);
+    branches.setColorAt(i, greens[i % 4]);
+  });
+  tree.add(branches);                                       // 어두운 속가지(틈을 메움)
+  // 바늘잎 가지: 캔버스로 그린 전나무 가지 그림을 십자 판 2장에 붙여 겹겹이(인스턴싱 1번에 수백 개)
+  const tSprig = mkTex(128, 256, (g, w, h) => {
+    g.lineCap = 'round';
+    const stem = (x0, y0, x1, y1, n, len, lw) => {
+      g.strokeStyle = '#3b2a1c'; g.lineWidth = lw; g.beginPath(); g.moveTo(x0, y0); g.lineTo(x1, y1); g.stroke();
+      for (let i = 0; i < n; i++) {
+        const u = i / n, x = x0 + (x1 - x0) * u, y = y0 + (y1 - y0) * u, l = len * (0.55 + 0.45 * Math.sin(Math.PI * (0.15 + u * 0.85)));
+        const base = Math.atan2(y1 - y0, x1 - x0);
+        for (const s of [-1, 1]) for (let k = 0; k < 2; k++) {
+          const a = base + s * (0.75 + k * 0.35) + (Math.random() - 0.5) * 0.2, v = 70 + Math.random() * 60 | 0;
+          g.strokeStyle = `rgb(${v * 0.32 | 0},${v | 0},${v * 0.55 | 0})`; g.lineWidth = 2.2;
+          g.beginPath(); g.moveTo(x, y); g.lineTo(x + Math.cos(a) * l, y + Math.sin(a) * l); g.stroke();
+        }
+      }
+    };
+    stem(64, 250, 64, 8, 34, 30, 3);                                   // 가운데 줄기
+    for (let k = 0; k < 6; k++) { const y = 210 - k * 32, s = k % 2 ? 1 : -1; stem(64, y, 64 + s * (34 - k * 3), y - 46, 9, 15, 1.6); }   // 곁가지
+    g.globalCompositeOperation = 'source-atop'; const hl = g.createLinearGradient(0, 0, 0, h); hl.addColorStop(0, 'rgba(190,230,200,0.35)'); hl.addColorStop(0.4, 'rgba(0,0,0,0)'); g.fillStyle = hl; g.fillRect(0, 0, w, h);   // 끝이 밝은 새순
+  });
+  tSprig.wrapS = tSprig.wrapT = THREE.ClampToEdgeWrapping;
+  const sprigGeo = mergeGeometries([new THREE.PlaneGeometry(0.36, 0.62).translate(0, 0.31, 0), new THREE.PlaneGeometry(0.36, 0.62).translate(0, 0.31, 0).rotateY(Math.PI / 2)]);
+  const sp = [];
+  for (let y = TREE_BASE - 0.05; y < TREE_TOP - 0.05; y += 0.07) {
+    const r = treeR(y + 0.05), n = Math.round(4 + 16 * r / TREE.r);
+    for (let k = 0; k < n; k++) { const sh = 0.35 + rnd() * 0.6; sp.push({ y, a: rnd() * 6.283, x0: r * sh * 0.7, len: 0.55 + (r * (1.05 - sh) + 0.25) * 0.9, droop: 0.15 + rnd() * 0.35 + (1 - r / TREE.r) * -0.1, roll: rnd() * 3 }); }
+  }
+  const sprigs = new THREE.InstancedMesh(sprigGeo, std({ map: tSprig, alphaTest: 0.45, side: THREE.DoubleSide, roughness: 0.85, emissive: 0x0c2414, emissiveMap: tSprig }), sp.length);
+  const sg = [0xffffff, 0xdfe9dc, 0xc6d8c8, 0xeef4e8].map(c => new THREE.Color(c)), qr = new THREE.Quaternion();
+  sp.forEach((b, i) => {
+    dv.set(Math.cos(b.a) * Math.cos(b.droop), -Math.sin(b.droop), Math.sin(b.a) * Math.cos(b.droop));
+    q4.setFromUnitVectors(up, dv).multiply(qr.setFromAxisAngle(up, b.roll));
+    m4.compose(v4.set(Math.cos(b.a) * b.x0, b.y, Math.sin(b.a) * b.x0), q4, s4.set(b.len * 0.9, b.len, b.len * 0.9)); sprigs.setMatrixAt(i, m4);
+    sprigs.setColorAt(i, sg[i % 4]);
+  });
+  tree.add(sprigs);
+  // 초록 리본 가랜드(나선 2바퀴 반)
+  const gpts = []; for (let i = 0; i <= 80; i++) { const u = i / 80, y = TREE_BASE + 0.25 + u * (TREE_TOP - TREE_BASE - 0.55), a = u * 2.5 * 6.283; gpts.push(new THREE.Vector3(Math.cos(a) * (treeR(y) + 0.05), y - 0.1, Math.sin(a) * (treeR(y) + 0.05))); }
+  tree.add(new THREE.Mesh(new THREE.TubeGeometry(new THREE.CatmullRomCurve3(gpts), 160, 0.035, 5), std({ color: 0x2f6a45, roughness: 0.55, emissive: 0x0a1a10 })));
+  const star = new THREE.Mesh(new THREE.OctahedronGeometry(0.11, 0).scale(0.8, 1.2, 0.35), new THREE.MeshBasicMaterial({ color: new THREE.Color(0xffe2a0).multiplyScalar(2.4) }));
+  star.position.y = TREE_TOP + 0.08; tree.add(star);
+  // 바닥: 따뜻한 빛 + 쌓인 눈
+  const glow = new THREE.Mesh(new THREE.PlaneGeometry(3.2, 3.2), new THREE.MeshBasicMaterial({ map: tGlow, color: 0xffb46a, transparent: true, opacity: 0.18, depthWrite: false, blending: THREE.AdditiveBlending }));
+  glow.rotation.x = -Math.PI / 2; glow.position.y = 0.02; tree.add(glow);
+  const drift = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 4.4), new THREE.MeshBasicMaterial({ map: tGlow, color: 0xeef2fa, transparent: true, opacity: 0.4, depthWrite: false }));
+  drift.rotation.x = -Math.PI / 2; drift.position.y = 0.015; tree.add(drift);
+  // 장식 공·전구: 가지 끝 바깥 면에
+  const surf = (n, out) => { const res = []; for (let i = 0; res.length < n && i < n * 4; i++) { const y = TREE_BASE + 0.1 + rnd() * (TREE_TOP - TREE_BASE - 0.2), r = treeR(y) * out + 0.03, a = rnd() * 6.283; if (r > 0.1) res.push(new THREE.Vector3(Math.cos(a) * r, y, Math.sin(a) * r)); } return res; };
+  const inst = (geo, mat, pts, colors) => { const m = new THREE.InstancedMesh(geo, mat, pts.length); pts.forEach((p, i) => { m.setMatrixAt(i, m4.makeTranslation(p.x, p.y, p.z)); m.setColorAt(i, colors(i)); }); tree.add(m); return m; };
+  const balls = [0xa52a2a, 0xc9a15a, 0x8e1f22, 0xd8b26a].map(c => new THREE.Color(c));
+  inst(new THREE.SphereGeometry(0.06, 10, 8), std({ roughness: 0.3, metalness: 0.45 }), surf(34, 0.95), i => balls[i % 4]);
+  // 꼬마전구: 빨강·초록·파랑·노랑·분홍·따뜻한 흰빛. 작은 빛 번짐(점 하나에 둥근 빛 그림)으로, 하나씩 다른 박자로 반짝임
+  const lp = surf(170, 1.02), LCOL = [[1, 0.25, 0.2], [0.3, 1, 0.4], [0.3, 0.55, 1], [1, 0.8, 0.25], [1, 0.4, 0.75], [1, 0.92, 0.75]];
+  const lPos = new Float32Array(lp.length * 3), lCol = new Float32Array(lp.length * 3);
+  lp.forEach((p, i) => lPos.set([p.x, p.y, p.z], i * 3));
+  const lGeo = new THREE.BufferGeometry(); lGeo.setAttribute('position', new THREE.BufferAttribute(lPos, 3)); lGeo.setAttribute('color', new THREE.BufferAttribute(lCol, 3));
+  treeLights = new THREE.Points(lGeo, new THREE.PointsMaterial({ size: 0.095, map: tGlow, vertexColors: true, color: new THREE.Color(3, 3, 3), transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
+  treeLights.userData = { ph: lp.map(() => rnd() * 6.3), sp: lp.map(() => 1.2 + rnd() * 2.5), base: lp.map((_, i) => LCOL[i % LCOL.length]) };
+  tree.add(treeLights);
+  const twinkle = t => { const u = treeLights.userData; for (let i = 0; i < u.ph.length; i++) { const k = 0.35 + 0.65 * Math.max(0, Math.sin(t * u.sp[i] + u.ph[i])), c = u.base[i]; lCol[i * 3] = c[0] * k; lCol[i * 3 + 1] = c[1] * k; lCol[i * 3 + 2] = c[2] * k; } lGeo.attributes.color.needsUpdate = true; };
+  twinkle(0); treeLights.userData.twinkle = twinkle;
+  // 선물 상자 3개
+  for (const [x, z, s, c, rb] of [[1.05, 0.55, 0.26, 0x2f7f8a, 0xd8c070], [1.12, 0.15, 0.2, 0xb8323a, 0xf0e2c0], [0.95, -0.25, 0.22, 0x2f5a3a, 0xc9a15a]]) {
+    const gb = new THREE.Group(); gb.position.set(x, s / 2, z); gb.rotation.y = x * 0.6; tree.add(gb);
+    gb.add(new THREE.Mesh(new THREE.BoxGeometry(s, s, s), std({ color: c, roughness: 0.6 })));
+    const rm = std({ color: rb, roughness: 0.4, metalness: 0.3 });
+    gb.add(new THREE.Mesh(new THREE.BoxGeometry(s + 0.004, s + 0.004, 0.035), rm), new THREE.Mesh(new THREE.BoxGeometry(0.035, s + 0.004, s + 0.004), rm));
+  }
+  blockers.push([TREE.X, TREE.Y, 1.25]);
+}
+
+/* ---------- 트리 주변에 내리는 눈 (Points 1개, 가까이 있을 때만 계산) ---------- */
+const tSnow = mkTex(32, 32, (g, w, h) => { const r = g.createRadialGradient(16, 16, 0, 16, 16, 16); r.addColorStop(0, 'rgba(255,255,255,1)'); r.addColorStop(0.5, 'rgba(255,255,255,0.6)'); r.addColorStop(1, 'rgba(255,255,255,0)'); g.fillStyle = r; g.fillRect(0, 0, w, h); });
+const SNOW_N = calm ? 0 : 280, SNOW_R = 2.4, SNOW_H = 3.8, snowPos = new Float32Array(SNOW_N * 3), snowSt = [];
+for (let n = 0; n < SNOW_N; n++) { const a = Math.random() * 6.283, r = Math.sqrt(Math.random()) * SNOW_R; snowSt.push({ x: Math.cos(a) * r, z: Math.sin(a) * r, y: Math.random() * SNOW_H, v: 0.22 + Math.random() * 0.2, ph: Math.random() * 6.3 }); }
+const snowGeo = new THREE.BufferGeometry(); snowGeo.setAttribute('position', new THREE.BufferAttribute(snowPos, 3));
+const snow = new THREE.Points(snowGeo, new THREE.PointsMaterial({ size: 0.05, map: tSnow, color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false }));
+snow.frustumCulled = false; tree.add(snow);
+function tickSnow(dt, t) {
+  if (!SNOW_N || camera.position.distanceTo(treeWorld) > 18) return;
+  for (let n = 0; n < SNOW_N; n++) {
+    const s = snowSt[n]; s.y -= s.v * dt; if (s.y < 0) s.y += SNOW_H;
+    snowPos[n * 3] = s.x + Math.sin(t * 0.8 + s.ph) * 0.12; snowPos[n * 3 + 1] = s.y; snowPos[n * 3 + 2] = s.z + Math.cos(t * 0.6 + s.ph) * 0.12;
+  }
+  snowGeo.attributes.position.needsUpdate = true;
+}
+
+/* ---------- 안내판: "기도제목을 적어보세요!" + 접수 현황 ---------- */
+const SIGN_W = 1.3;   // 안내판 폭(m). 말풍선과 같은 흰 상자 + 꼬리가 트리 꼭대기를 가리킴
+const sign = new THREE.Sprite(new THREE.SpriteMaterial({ transparent: true, depthWrite: false, fog: false }));
+sign.center.set(0.5, 0); sign.position.y = TREE_TOP + 0.3; tree.add(sign);
+let signRatio = 0.3;
+function drawSign(n) {
+  const { c, ratio } = speechTex([['기도제목을 적어보세요!', 44, '#222222', 700], [`기도제목 ${n}개 접수 완료!`, 30, '#2f6a45', 600]]);
+  const old = sign.material.map; sign.material.map = new THREE.CanvasTexture(c); sign.material.map.colorSpace = THREE.SRGBColorSpace; sign.material.needsUpdate = true;
+  if (old) old.dispose(); signRatio = ratio; sign.scale.set(SIGN_W, SIGN_W * ratio, 1);
+}
+drawSign(0);
+
+/* ---------- 기도 카드: 같은 카드 모델 하나를 인스턴싱, 트리에는 최대 60장 ---------- */
+const tCard = mkTex(128, 224, (g, w, h) => {      // 위 64px은 끈(투명 배경), 아래가 종이 카드
+  g.strokeStyle = '#d9c29a'; g.lineWidth = 3; g.beginPath(); g.moveTo(w / 2, 0); g.lineTo(w / 2, 66); g.stroke();
+  const cg = g.createLinearGradient(0, 64, 0, h); cg.addColorStop(0, '#ffffff'); cg.addColorStop(1, '#efe6d6');
+  rrect(g, 8, 64, w - 16, h - 70, 10); g.fillStyle = cg; g.fill(); g.lineWidth = 3; g.strokeStyle = '#c9a15a'; g.stroke();
+  rrect(g, 18, 76, w - 36, h - 94, 6); g.lineWidth = 1.5; g.strokeStyle = 'rgba(176,138,79,0.55)'; g.stroke();
+  g.strokeStyle = 'rgba(120,96,70,0.28)'; g.lineWidth = 2; for (let y = 118; y < h - 30; y += 22) { g.beginPath(); g.moveTo(28, y); g.lineTo(w - 28, y); g.stroke(); }
+  g.fillStyle = '#9e2b2b'; g.beginPath(); g.ellipse(w / 2 - 15, 66, 15, 8, -0.4, 0, 6.3); g.ellipse(w / 2 + 15, 66, 15, 8, 0.4, 0, 6.3); g.fill();
+  g.beginPath(); g.arc(w / 2, 66, 6, 0, 6.3); g.fill();
+});
+tCard.wrapS = tCard.wrapT = THREE.ClampToEdgeWrapping;
+const CARD_TINT = [0xfff6e4, 0xf1e2c4, 0xf3dca2, 0xf5e6da].map(c => new THREE.Color(c));   // 아이보리·베이지·연한 골드·연분홍 베이지
+const cards = new THREE.InstancedMesh(new THREE.PlaneGeometry(0.12, 0.21).translate(0, -0.105, 0),
+  std({ map: tCard, alphaTest: 0.5, side: THREE.DoubleSide, roughness: 0.9, emissive: 0x3a3022, emissiveMap: tCard }), CARD_MAX);
+cards.count = 0; cards.frustumCulled = false; tree.add(cards);
+for (let i = 0; i < CARD_MAX; i++) cards.setColorAt(i, CARD_TINT[0]);
+// 자리 60곳: 황금각으로 돌아가며 높이도 섞어, 순서대로 채워도 트리 전체에 퍼지게(둘레가 넓은 아래쪽에 더 많이)
+const SLOTS = Array.from({ length: CARD_MAX }, (_, k) => { const u = (k * 0.618034 + 0.15) % 1, y = TREE_BASE + 0.2 + (1 - Math.sqrt(1 - u)) * (TREE_TOP - TREE_BASE - 0.55), a = k * 2.39996 + 0.4, r = treeR(y) + 0.06;
+  return { x: Math.cos(a) * r, y: y + 0.1, z: Math.sin(a) * r, rot: Math.atan2(Math.cos(a), Math.sin(a)) }; });
+let cardsOn = [], cardAnim = false;
+const validCards = a => Array.isArray(a) ? a.filter(c => Number.isInteger(c.slot) && c.slot >= 0 && c.slot < CARD_MAX && Number.isInteger(c.design) && c.design >= 0 && c.design < 4)
+  .filter((c, i, arr) => arr.findIndex(d => d.slot === c.slot) === i).slice(0, CARD_MAX) : [];
+function setCards(list, animateNew, delay = 0) {
+  const had = new Map(cardsOn.map(c => [c.slot, c])), now = performance.now() / 1000;
+  cardsOn = validCards(list).map(({ slot, design }) => had.get(slot) || { slot, design, t0: animateNew && !calm ? now + delay : -1 });
+  cardsOn.forEach((c, i) => cards.setColorAt(i, CARD_TINT[c.design]));
+  cards.instanceColor.needsUpdate = true; cardAnim = true;
+}
+const treeWorld = new THREE.Vector3();
+function tickTree(t) {
+  tree.getWorldPosition(treeWorld);
+  if (frame % 2 === 0 && camera.position.distanceTo(treeWorld) < 24) treeLights.userData.twinkle(t);   // 전구 반짝임(가까이 있을 때만)
+  const d = Math.hypot(avatar.position.x - treeWorld.x, avatar.position.z - treeWorld.z), near = entered && mode !== 'orbit' && d < TREE.near;
+  treeBtn.hidden = !near || prayOpen;
+  const k = near ? 1.12 + Math.sin(t * 3) * 0.03 : 1; sign.scale.set(SIGN_W * k, SIGN_W * k * signRatio, 1);
+  sign.position.y = TREE_TOP + 0.3 + (near ? Math.sin(t * 2) * 0.04 : 0);
+  tickSnow(Math.min(0.05, t - (tickTree.last ?? t)), t); tickTree.last = t;
+  if (!cardAnim && camera.position.distanceTo(treeWorld) > 14) return;   // 멀리 있으면 카드 흔들림 계산 생략
+  const now = performance.now() / 1000; let moving = false;
+  cardsOn.forEach((c, i) => {
+    const p = SLOTS[c.slot]; let y = p.y, sw = Math.sin(t * 1.3 + c.slot) * 0.04, sc = 1;
+    if (c.t0 >= 0) {
+      moving = true; const u = now - c.t0;
+      if (u < 0) sc = 0;                                                   // 화면이 돌아올 때까지 기다림
+      else if (u < 1.1) { const e = 1 - Math.pow(1 - u / 1.1, 3); y += (1 - e) * 1.3; sw = 0.7 * (1 - e); }   // 위에서 내려옴
+      else { const v = u - 1.1; sw += 0.5 * Math.exp(-v * 2.2) * Math.sin(v * 8); if (v > 3) c.t0 = -1; }     // 흔들리다 멈춤
+    }
+    e4.set(0, p.rot, sw); m4.compose(v4.set(p.x, y, p.z), q4.setFromEuler(e4), s4.set(sc, sc, sc)); cards.setMatrixAt(i, m4);
+  });
+  cards.count = cardsOn.length; cards.instanceMatrix.needsUpdate = true; cardAnim = moving;
+}
+
+/* ---------- 입장 후 찬양 연출: 찬양팀 둘레에서 음표가 피어오름 ---------- */
+const tNote = mkTex(64, 64, g => {
+  g.fillStyle = '#fff'; g.beginPath(); g.ellipse(24, 47, 11, 8, -0.35, 0, 6.3); g.fill(); g.fillRect(31, 10, 4, 38);
+  g.beginPath(); g.moveTo(35, 10); g.quadraticCurveTo(52, 20, 48, 36); g.quadraticCurveTo(46, 25, 35, 22); g.fill();
+});
+const NOTE_N = calm ? 0 : 36, notePos = new Float32Array(NOTE_N * 3), noteCol = new Float32Array(NOTE_N * 3), noteSt = [];
+const noteGeo = new THREE.BufferGeometry();
+noteGeo.setAttribute('position', new THREE.BufferAttribute(notePos, 3)); noteGeo.setAttribute('color', new THREE.BufferAttribute(noteCol, 3));
+const notes = new THREE.Points(noteGeo, new THREE.PointsMaterial({ size: 0.22, map: tNote, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending, vertexColors: true, fog: false }));
+notes.visible = false; notes.frustumCulled = false; dyn.add(notes);
+const spawnNote = (n, first) => { const [X, Y] = polar(Math.random() * 360, SHOW.ringR * (0.8 + Math.random() * 0.3)); noteSt[n] = { x: X, z: -Y, y: first ? 1.6 + Math.random() * 2.4 : 1.6, v: 0.3 + Math.random() * 0.25, ph: Math.random() * 6.3 }; };
+for (let n = 0; n < NOTE_N; n++) spawnNote(n, true);
+function tickNotes(dt, t) {
+  if (!notes.visible) return;
+  for (let n = 0; n < NOTE_N; n++) {
+    const s = noteSt[n]; s.y += s.v * dt; if (s.y > 4.2) spawnNote(n);
+    const f = Math.min(1, (s.y - 1.6) / 0.4, (4.2 - s.y) / 1.2) * 0.9;
+    notePos.set([s.x + Math.sin(t * 1.3 + s.ph) * 0.15, s.y, s.z + Math.cos(t * 1.1 + s.ph) * 0.15], n * 3);
+    noteCol.set([1.0 * f, 0.82 * f, 0.5 * f], n * 3);
+  }
+  noteGeo.attributes.position.needsUpdate = noteGeo.attributes.color.needsUpdate = true;
+}
+/* 연주 동작: 싱어는 손 들고·마이크 쥐고 찬양, 드럼은 번갈아 치고, 기타·베이스는 스트로크, 건반은 손가락 움직임 */
+let live = 0.35;
+function animatePerformers(t, dt) {
+  live += ((entered ? 1 : 0.35) - live) * Math.min(1, dt * 1.2);
+  const beat = t * 7.54;   // 72BPM
+  for (const p of performers) {
+    p.g.rotation.z = Math.sin(t * 1.1 + p.ph) * 0.025 * (0.6 + live); if (!p.seated) p.g.rotation.x = Math.sin(t * 0.8 + p.ph) * 0.012;
+    const b = p.base, A = p.arms;
+    if (p.role === 'vocal') {
+      p.g.position.y = p.y0 + Math.abs(Math.sin(beat / 2 + p.ph)) * 0.014 * live;
+      A.forEach((a, i) => {
+        if (b[i].sx < -1.5) { a.sh.rotation.z = b[i].sz + (i ? 1 : -1) * Math.sin(t * 1.7 + p.ph) * 0.18 * live; a.sh.rotation.x = b[i].sx + Math.sin(t * 1.2 + p.ph + i) * 0.1 * live; }
+        else if (b[i].ex < -1.5) a.el.rotation.x = b[i].ex + Math.sin(beat / 2 + p.ph) * 0.06 * live;
+        else a.sh.rotation.x = b[i].sx + Math.sin(beat / 2 + p.ph + i) * 0.05 * live;
+      });
+    } else if (p.role === 'drum') A.forEach((a, i) => { const hit = Math.sin(beat + i * Math.PI); a.sh.rotation.x = b[i].sx + hit * 0.22 * live; a.el.rotation.x = b[i].ex - Math.max(0, hit) * 0.35 * live; });
+    else if (p.role === 'guitar' || p.role === 'bass') {
+      A[0].el.rotation.x = b[0].ex + Math.sin(beat * (p.role === 'bass' ? 1 : 2)) * (p.role === 'bass' ? 0.12 : 0.22) * live;
+      A[1].sh.rotation.z = b[1].sz + Math.sin(t * 0.9 + p.ph) * 0.06 * live;
+    } else if (p.role === 'keys') A.forEach((a, i) => { a.el.rotation.x = b[i].ex + Math.sin(beat * 2 + i * 1.7 + p.ph) * 0.07 * live; a.sh.rotation.z = b[i].sz + (i ? 1 : -1) * Math.sin(t * 0.6 + i) * 0.04 * live; });
+  }
+}
 
 /* ---------- 실내 반사(환경맵) ---------- */
 buildStands();
@@ -961,7 +1371,8 @@ function bakeEnv() {
 
 /* ---------- 후보정: 빛 번짐 + 비네팅 + 필름 입자 ---------- */
 let usePost = !window.__noPost;
-const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }));
+const coarse = matchMedia('(pointer: coarse)').matches;   // 휴대폰: 화면 메모리를 아끼려 다중 샘플링 끔(그래픽 메모리 부족으로 화면이 꺼지는 것 방지)
+const composer = new EffectComposer(renderer, new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: coarse ? 0 : 4 }));
 composer.addPass(new RenderPass(scene, camera));
 const bloom = new UnrealBloomPass(new THREE.Vector2(256, 256), 0.28, 0.55, 1.15); composer.addPass(bloom);
 composer.addPass(new OutputPass());
@@ -977,7 +1388,8 @@ let mode = 'third', yaw = Math.PI, pitch = 0.25;
 const orbit = new OrbitControls(camera, canvas);
 orbit.enabled = false; orbit.maxPolarAngle = Math.PI * 0.49; orbit.minDistance = 4; orbit.maxDistance = 70; orbit.enableDamping = true;
 const keys = new Set();
-addEventListener('keydown', e => keys.add(e.key.toLowerCase())); addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
+const typing = e => !!(e.target && e.target.closest && e.target.closest('input, textarea'));   // 글 쓰는 중에는 이동·점프 키로 쓰지 않음
+addEventListener('keydown', e => { if (!typing(e) && !prayOpen) keys.add(e.key.toLowerCase()); }); addEventListener('keyup', e => keys.delete(e.key.toLowerCase()));
 const joy = document.getElementById('joy'), knob = document.getElementById('knob');
 let joyId = null, jx = 0, jy = 0;
 function updJoy(e) {
@@ -1053,7 +1465,7 @@ const tmp = new THREE.Vector3();
 let walkPh = 0, baseY = 0, jumpH = 0, jumpV = 0;
 function doJump() { if (mode !== 'orbit' && jumpH === 0) jumpV = 4.6; }   // 약 0.75m 뜀
 document.getElementById('jump').addEventListener('pointerdown', e => { e.preventDefault(); doJump(); });
-addEventListener('keydown', e => { if (e.code === 'Space' && e.target.tagName !== 'INPUT') { e.preventDefault(); doJump(); } });
+addEventListener('keydown', e => { if (e.code === 'Space' && !typing(e) && !prayOpen) { e.preventDefault(); doJump(); } });
 function step(dt) {
   let f = -jy, r = jx;
   if (keys.has('w') || keys.has('arrowup')) f += 1; if (keys.has('s') || keys.has('arrowdown')) f -= 1;
@@ -1085,7 +1497,9 @@ function clampCam(v) {
   v.y = Math.max(0.3, Math.min(roofAt(-v.z) - 0.7, v.y)); return v;
 }
 let bob = 0;
+const focus = { pos: new THREE.Vector3(), look: new THREE.Vector3(), cur: new THREE.Vector3() };
 function updateCamera(t) {
+  if (treeFocus) { camera.position.lerp(focus.pos, 0.07); focus.cur.lerp(focus.look, 0.1); camera.lookAt(focus.cur); return; }   // 기도제목 작성: 트리를 화면 가득
   const dir = new THREE.Vector3(Math.cos(yaw), 0, Math.sin(yaw));
   if (mode === 'third') {
     const dist = 3.2, head = avatar.position.clone().add(new THREE.Vector3(0, 1.5, 0));
@@ -1120,7 +1534,7 @@ renderer.setAnimationLoop(() => {
   applyLights();
   if (envDirty && diff < 0.02) { envTimer += dt; if (envTimer > 0.3) { bakeEnv(); envDirty = false; envTimer = 0; } } else envTimer = 0;
   if (crowd.visible && frame % 2 === 0) updateCrowd(t);
-  performers.forEach(p => { p.g.rotation.z = Math.sin(t * 1.1 + p.ph) * 0.025; if (!p.seated) p.g.rotation.x = Math.sin(t * 0.8 + p.ph) * 0.012; });
+  animatePerformers(t, dt); tickNotes(dt, t); tickTree(t); tickBubbles();
   tickLyrics(t);
   if (usePost) { film.uniforms.time.value = t; composer.render(dt); } else renderer.render(scene, camera);
   frame++;
@@ -1128,53 +1542,276 @@ renderer.setAnimationLoop(() => {
   if (!degraded && frame > 20 && frame <= 110) { slowAcc += dt; slowN++; if (frame === 110 && slowAcc / slowN > 0.036) { degraded = true; usePost = false; shadowsOn = false; renderer.setPixelRatio(1); resize(); standSpots.forEach(sp => sp.castShadow = false); key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } }
 });
 window.__dbg = { avatar, look: (y, p) => { yaw = y; pitch = p; } };
+// 그래픽이 꺼지면(휴대폰 메모리 부족 등) 검은 화면으로 멈추지 않게: 안내를 띄우고 되살아나길 기다렸다가, 4초 안에 안 되면 새로 고침 후 자동 입장
+{
+  const lost = document.getElementById('lost'); let timer = 0;
+  canvas.addEventListener('webglcontextlost', e => {
+    e.preventDefault(); lost.hidden = false;
+    timer = setTimeout(() => { try { sessionStorage.setItem('venue-auto', '1'); } catch (err) {} location.reload(); }, 4000);
+  });
+  canvas.addEventListener('webglcontextrestored', () => { clearTimeout(timer); lost.hidden = true; envDirty = true; });
+}
 
 /* =========================================================
-   함께 접속 (최대 40명) — 서버 없이 브라우저끼리 직접 연결(WebRTC)
+   함께 접속 (최대 50명)
+   - RELAY_URL이 있으면: 중계 서버 한 곳에 모두 연결(server/worker.js, Cloudflare). 50명도 안정적
+   - 없으면: 예전처럼 브라우저끼리 직접 연결(Trystero). 소수 인원 미리보기용
    ========================================================= */
-const MAX_USERS = 40, others = new Map(), who = document.getElementById('who');
-const shirt = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return new THREE.Color().setHSL((h % 360) / 360, 0.28, 0.42).getHex(); };
+const RELAY_URL = 'wss://worship-venue-relay.chanjomo-worship.workers.dev/ws';   // Cloudflare 중계 서버 (server/README.md)
+const MAX_USERS = 50, others = new Map(), who = document.getElementById('who');
+const idLook = id => { let h = 0; for (const ch of id) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return h % 1000; };   // 외형 번호가 없는 접속자용
 function showCount(extra) { who.textContent = extra ?? `함께 접속 ${others.size + 1}명`; }
-function upsertOther(id, st) {
+// 받은 위치 정보 검사: 숫자가 아니거나 공연장 밖이면 버림(이상한 값 하나로 화면이 망가지지 않게)
+const num = (v, lo, hi) => typeof v === 'number' && Number.isFinite(v) && v >= lo && v <= hi;
+function cleanState(st) {
+  if (!st || typeof st !== 'object' || !num(st.x, -1, L + 1) || !num(st.z, -Wd - 1, 1)) return null;
+  return { n: typeof st.n === 'string' ? st.n.slice(0, 12) : '', k: Number.isInteger(st.k) ? st.k : null, x: st.x, z: st.z,
+           r: num(st.r, -10, 10) ? st.r : 0, m: st.m ? 1 : 0, j: num(st.j, 0, 2) ? st.j : 0 };
+}
+// 다른 접속자 캐릭터는 가볍게: 몸 1 + 팔다리 4 덩어리로 합치고 재질 1개를 함께 씀(색은 꼭짓점 색). 그림자 없음
+const LITE_MAT = std({ vertexColors: true, roughness: 0.85, envMapIntensity: 0.2 });
+function litePerson(look) {
+  const p = makePerson(look), inv = new THREE.Matrix4(), mats = new Set();
+  p.g.updateMatrixWorld(true);
+  const bake = (root, meshes) => {
+    inv.copy(root.matrixWorld).invert();
+    const geos = meshes.map(m => { mats.add(m.material); const g = m.geometry.clone().applyMatrix4(new THREE.Matrix4().multiplyMatrices(inv, m.matrixWorld)), n = g.attributes.position.count, c = new Float32Array(n * 3);
+      for (let i = 0; i < n; i++) c.set([m.material.color.r, m.material.color.g, m.material.color.b], i * 3);
+      g.setAttribute('color', new THREE.BufferAttribute(c, 3)); return g; });
+    meshes.forEach(m => m.parent.remove(m));
+    const one = new THREE.Mesh(mergeGeometries(geos), LITE_MAT); root.add(one); geos.forEach(g => g.dispose());
+  };
+  const limbs = [...p.legs.map(l => l.hip), ...p.arms.map(a => a.sh)];
+  for (const lb of limbs) { const ms = []; lb.traverse(m => { if (m.isMesh) ms.push(m); }); bake(lb, ms); }
+  bake(p.g, p.g.children.filter(m => m.isMesh));
+  mats.forEach(m => m.dispose());
+  return p;
+}
+function upsertOther(id, raw) {
+  const st = cleanState(raw); if (!st) return;
   let o = others.get(id);
   if (!o) {
     if (others.size >= MAX_USERS - 1) return;
-    const p = makePerson({ top: shirt(id), bottom: 0x24262c, h: 1.7 });
-    p.g.position.set(st.x, 0, st.z); scene.add(p.g);
-    p.g.traverse(m => { if (m.material && m.material.isMeshStandardMaterial) m.material.envMapIntensity = 0.2; });
+    const p = litePerson(lookOf(st.k ?? idLook(String(id)), { h: 1.7 }));
+    p.g.position.set(st.x, groundAt(st.x, st.z), st.z); p.g.rotation.y = st.r; scene.add(p.g);
     o = { p, tag: null, name: '', x: st.x, z: st.z, r: st.r, m: 0, ph: 0 }; others.set(id, o); showCount();
   }
-  o.x = st.x; o.z = st.z; o.r = st.r; o.m = st.m; o.j = st.j || 0;
-  if (st.n !== o.name) { o.name = st.n; o.tag = setTag(o.p.g, o.tag, st.n); }
+  o.x = st.x; o.z = st.z; o.r = st.r; o.m = st.m; o.j = st.j; o.seen = performance.now();
+  if (st.n !== o.name) { o.name = st.n; o.tag = setTag(o.p.g, o.tag, st.n || '손님'); }
 }
-function dropOther(id) { const o = others.get(id); if (!o) return; scene.remove(o.p.g); o.p.g.traverse(m => { if (m.material && m.material.dispose && m.isSprite) m.material.dispose(); }); others.delete(id); showCount(); }
+function dropOther(id) {
+  const o = others.get(id); if (!o) return;
+  dropBubble(o.p.g); scene.remove(o.p.g);
+  o.p.g.traverse(m => { if (m.isMesh) m.geometry.dispose(); if (m.isSprite) { m.material.map.dispose(); m.material.dispose(); } });
+  others.delete(id); showCount();
+}
+function dropAllOthers() { [...others.keys()].forEach(dropOther); }
 function tickOthers(dt) {
   for (const o of others.values()) {
     const g = o.p.g, k = Math.min(1, dt * 8);
     g.position.x += (o.x - g.position.x) * k; g.position.z += (o.z - g.position.z) * k; o.jy = (o.jy || 0) + ((o.j || 0) - (o.jy || 0)) * Math.min(1, dt * 18); g.position.y = groundAt(g.position.x, g.position.z) + o.jy;
     let d = o.r - g.rotation.y; d = Math.atan2(Math.sin(d), Math.cos(d)); g.rotation.y += d * k;
     o.ph += dt * 7.5 * o.m; const sw = Math.sin(o.ph) * 0.5 * o.m;
-    [1, -1].forEach((s, i) => { o.p.legs[i].hip.rotation.x = s * sw; o.p.legs[i].knee.rotation.x = Math.max(0, s * sw) * 1.1; o.p.arms[i].sh.rotation.x = -0.06 - s * sw * 0.6; });
+    [1, -1].forEach((s, i) => { o.p.legs[i].hip.rotation.x = s * sw; o.p.arms[i].sh.rotation.x = -0.06 - s * sw * 0.6; });
   }
 }
-let netState = null, lastSent = '', netTimer = 0, netMoving = 0;
+let net = null, lastSent = '', netTimer = 0, keepTimer = 0, chatSend = null, cardSend = null;
+const myState = moving => ({ n: myName, k: myLook, x: +avatar.position.x.toFixed(2), z: +avatar.position.z.toFixed(2), r: +avatar.rotation.y.toFixed(2), m: moving > 0.1 ? 1 : 0, j: +jumpH.toFixed(2) });
+const lastFrom = new Map();
+function onChat(id, m) {           // 채팅: 보낸 사람 머리 위 말풍선. 너무 잦은 메시지는 무시
+  const now = performance.now(), o = others.get(id), t = cleanMsg(m);
+  if (!o || !t || now - (lastFrom.get(id) || 0) < 800) return;
+  lastFrom.set(id, now); showBubble(o.p.g, t);
+}
+/* 중계 서버 연결: 끊기면 1·2·4…최대 10초 간격으로 다시 연결, 다시 붙으면 다른 사람 목록을 새로 받음 */
+function connectRelay() {
+  let ws = null, retry = 0, closedByFull = false;
+  const open = () => {
+    showCount(retry ? '다시 연결 중…' : '연결 중…');
+    try { ws = new WebSocket(RELAY_URL); } catch (e) { return later(); }
+    ws.onopen = () => { retry = 0; lastSent = ''; ws.send(JSON.stringify({ t: 's', s: myState(0) })); showCount(); };
+    ws.onmessage = e => {
+      let m; try { m = JSON.parse(e.data); } catch (err) { return; }
+      if (m.t === 'hello') { dropAllOthers(); (m.peers || []).slice(0, MAX_USERS - 1).forEach(p => upsertOther(p.id, p.s)); showCount(); }
+      else if (m.t === 's') upsertOther(m.id, m.s);
+      else if (m.t === 'l') dropOther(m.id);
+      else if (m.t === 'c') onChat(m.id, m.x);
+      else if (m.t === 'k') refreshCards();
+      else if (m.t === 'full') { closedByFull = true; showCount(`정원 ${MAX_USERS}명이 가득 찼어요 (혼자 둘러보기)`); }
+    };
+    ws.onclose = () => { dropAllOthers(); if (!closedByFull) later(); };
+    ws.onerror = () => {};
+  };
+  const later = () => { const wait = Math.min(10, 2 ** retry++); showCount('연결이 끊겨 다시 연결 중…'); setTimeout(open, wait * 1000); };
+  addEventListener('online', () => { if (!ws || ws.readyState > 1) { retry = 0; open(); } });
+  open();
+  const send = o => { if (ws && ws.readyState === 1) ws.send(JSON.stringify(o)); };
+  return { send: st => send({ t: 's', s: st }), chat: t => send({ t: 'c', x: t }), card: () => send({ t: 'k' }) };
+}
+/* 브라우저끼리 직접 연결(Trystero) — 중계 서버 주소가 없을 때만 */
+async function connectP2P() {
+  const { joinRoom } = await import('./vendor/trystero.min.js');
+  const room = joinRoom({ appId: 'choiwk.github.io/worship-venue-3d', maxUsers: MAX_USERS }, 'hall-3f');
+  const state = room.makeUserState('p', myState(0));
+  state.onChange((st, { userId, self, removed }) => { if (self) return; if (removed || !st) dropOther(userId); else upsertOther(userId, st); });
+  const [sendChat, getChat] = room.makeAction('chat'); getChat((m, id) => onChat(id, m && m.t));
+  const [sendCard, getCard] = room.makeAction('card'); getCard(() => refreshCards());
+  room.onUserLeave(({ userId }) => dropOther(userId));
+  room.onError(err => { if (err && err.code === 'room-full') showCount(`정원 ${MAX_USERS}명이 가득 찼어요 (혼자 둘러보기)`); });
+  showCount();
+  return { send: st => state.set(st), chat: t => sendChat({ t }), card: () => sendCard({ s: 1 }) };
+}
 async function connect() {
   try {
     showCount('연결 중…');
-    const { joinRoom } = await import('./vendor/trystero.min.js');
-    const room = joinRoom({ appId: 'choiwk.github.io/worship-venue-3d', maxUsers: MAX_USERS }, 'hall-3f');
-    netState = room.makeUserState('p', { n: myName, x: avatar.position.x, z: avatar.position.z, r: avatar.rotation.y, m: 0 });
-    netState.onChange((st, { userId, self, removed }) => { if (self) return; if (removed || !st) dropOther(userId); else upsertOther(userId, st); });
-    room.onUserLeave(({ userId }) => dropOther(userId));
-    room.onError(err => { if (err && err.code === 'room-full') showCount('정원 40명이 가득 찼어요 (혼자 둘러보기)'); });
-    showCount();
-  } catch (e) { console.warn('multiplayer off', e); showCount('혼자 둘러보기 (연결 실패)'); }
+    net = RELAY_URL ? connectRelay() : await connectP2P();
+    chatSend = t => { try { net.chat(t); } catch (e) {} };
+    cardSend = () => { try { net.card(); } catch (e) {} };
+  } catch (e) { showCount('혼자 둘러보기 (연결 실패)'); }
 }
-function tickNet(dt, moving) {
-  netMoving = moving; netTimer += dt; if (!netState || netTimer < (jumpH > 0 ? 0.05 : 0.12)) return; netTimer = 0;
-  const st = { n: myName, x: +avatar.position.x.toFixed(2), z: +avatar.position.z.toFixed(2), r: +avatar.rotation.y.toFixed(2), m: moving > 0.1 ? 1 : 0, j: +jumpH.toFixed(2) }, key = JSON.stringify(st);
-  if (key !== lastSent) { lastSent = key; try { netState.set(st); } catch (e) {} }
+function tickNet(dt, moving) {     // 움직일 때 초당 약 7번, 가만히 있으면 보내지 않고 20초마다 한 번만(살아 있음 알림)
+  netTimer += dt; keepTimer += dt; if (!net || netTimer < (jumpH > 0 ? 0.06 : 0.15)) return; netTimer = 0;
+  const st = myState(moving), key = JSON.stringify(st);
+  if (key !== lastSent || keepTimer > 20) { lastSent = key; keepTimer = 0; try { net.send(st); } catch (e) {} }
 }
+/* =========================================================
+   기도제목 저장소 — Supabase 함수 2개만 부름(내용은 저장만 하고 아무도 읽어 가지 못함)
+   ========================================================= */
+async function rpc(fn, args) {
+  const res = await fetch(`${PRAY_DB.url}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args),
+    headers: { apikey: PRAY_DB.key, Authorization: 'Bearer ' + PRAY_DB.key, 'Content-Type': 'application/json' } });
+  const j = await res.json().catch(() => null);
+  if (!res.ok) throw new Error('http');   // 오류에 기도 내용을 담지 않음
+  return j;
+}
+const toCount = n => Number.isInteger(n) && n >= 0 ? n : 0;
+// list() → { count: 전체 기도제목 수, cards: 트리에 달린 카드(최대 60) },  add() → { slot: 카드 자리 또는 null(트리가 가득), design, count }
+const prayStore = PRAY_DB.key ? {
+  shared: true,
+  list: async () => { const r = await rpc('venue_prayer_cards', {}) || {}; return { count: toCount(r.count), cards: validCards(r.cards) }; },
+  add: async body => { const r = await rpc('add_venue_prayer', { p_body: body }) || {}; return { slot: r.slot ?? null, design: r.design, count: toCount(r.count) }; },
+} : {           // 저장소 키가 없을 때: 이 기기에만 개수와 카드 자리(내용 아님)를 기억하는 미리보기 모드
+  shared: false,
+  read() { try { const o = JSON.parse(localStorage.getItem('venue-prayers-preview') || '{}'); return { count: toCount(o.count), cards: validCards(o.cards) }; } catch (e) { return { count: 0, cards: [] }; } },
+  async list() { return this.read(); },
+  async add() {
+    const o = this.read(), used = new Set(o.cards.map(c => c.slot)); let slot = 0; while (used.has(slot)) slot++;
+    const c = { slot: slot < CARD_MAX ? slot : null, design: Math.floor(Math.random() * 4), count: o.count + 1 };
+    if (c.slot !== null) o.cards.push({ slot, design: c.design });
+    try { localStorage.setItem('venue-prayers-preview', JSON.stringify({ count: c.count, cards: o.cards })); } catch (e) {}
+    return c;
+  },
+};
+let cardsLoaded = false, refreshing = null;
+function refreshCards() {          // 동시에 여러 번 불려도 요청은 한 번만
+  if (!refreshing) refreshing = prayStore.list().then(({ count, cards: list }) => { setCards(list, cardsLoaded); setPrayCount(count); cardsLoaded = true; }).catch(() => {}).finally(() => { refreshing = null; });
+  return refreshing;
+}
+setInterval(() => { if (entered && !document.hidden && prayStore.shared) refreshCards(); }, 60000);
+
+/* ---------- 접수 현황 (숫자가 부드럽게 올라감) ---------- */
+const prayCountEl = document.getElementById('prayCount');
+let shownCount = 0, countRaf = 0;
+function setPrayCount(n) {
+  drawSign(n); updatePrayForm(); prayCountEl.hidden = !entered;
+  const from = shownCount, t0 = performance.now(); cancelAnimationFrame(countRaf);
+  const run = now => {
+    const u = calm ? 1 : Math.min(1, (now - t0) / 700), v = Math.round(from + (n - from) * u); shownCount = v;
+    prayCountEl.textContent = `기도제목 ${v}개 접수 완료!`;
+    if (u < 1) countRaf = requestAnimationFrame(run);
+  };
+  countRaf = requestAnimationFrame(run);
+}
+
+/* ---------- 기도제목 작성 화면 ---------- */
+const pray = document.getElementById('pray'), prayIn = document.getElementById('prayIn'), prayLen = document.getElementById('prayLen'),
+      prayMsgEl = document.getElementById('prayMsg'), praySendBtn = document.getElementById('praySend'), prayCancel = document.getElementById('prayCancel');
+let praySending = false, savedOrbit = null;
+if (!prayStore.shared) document.getElementById('prayNote').textContent = '지금은 미리보기라 이 기기에서만 카드가 보여요. 내용은 저장하지 않아요.';
+const prayMsg = s => { prayMsgEl.textContent = s; };
+const treeFull = () => cardsOn.length >= CARD_MAX;
+function updatePrayForm() {
+  prayLen.textContent = `${prayIn.value.length} / 200`;
+  prayIn.disabled = praySending; praySendBtn.disabled = praySending;
+  praySendBtn.textContent = praySending ? '보내는 중…' : treeFull() ? '기도제목 보내기' : '트리에 달기';
+}
+prayIn.addEventListener('input', () => { updatePrayForm(); if (prayMsgEl.textContent) prayMsg(''); });
+function openPray() {
+  if (prayOpen || !entered) return;
+  prayOpen = true; keys.clear(); jx = jy = 0; knob.style.transform = '';
+  if (mode === 'orbit') savedOrbit = { pos: camera.position.clone(), tgt: orbit.target.clone() };
+  // 트리 앞(지금 보는 쪽)에서 트리를 화면 가득 보이게
+  const dx = camera.position.x - treeWorld.x, dz = camera.position.z - treeWorld.z, d = Math.hypot(dx, dz) || 1;
+  focus.pos.set(treeWorld.x + dx / d * 2.5, 1.75, treeWorld.z + dz / d * 2.5); focus.look.set(treeWorld.x, 1.85, treeWorld.z);
+  camera.getWorldDirection(focus.cur).multiplyScalar(3).add(camera.position);
+  treeFocus = 1; if (calm) { camera.position.copy(focus.pos); focus.cur.copy(focus.look); }
+  prayMsg(treeFull() ? `트리에 카드 ${CARD_MAX}장이 가득 찼어요. 기도제목은 계속 접수돼요.` : ''); updatePrayForm();
+  pray.hidden = false; requestAnimationFrame(() => pray.classList.add('on'));
+  setTimeout(() => { if (prayOpen) (prayIn.disabled ? prayCancel : prayIn).focus(); }, calm ? 0 : 380);
+}
+function closePray() {
+  if (!prayOpen) return;
+  prayOpen = false; treeFocus = 0; pray.classList.remove('on');
+  setTimeout(() => { if (!prayOpen) pray.hidden = true; }, calm ? 0 : 460);
+  if (savedOrbit) { camera.position.copy(savedOrbit.pos); orbit.target.copy(savedOrbit.tgt); savedOrbit = null; }
+  canvas.focus();
+}
+async function submitPray() {
+  if (praySending) return;
+  const body = prayIn.value.trim();
+  if (body.replace(/\s+/g, '').length < 2) { prayMsg('기도제목을 두 글자 이상 적어 주세요.'); prayIn.focus(); return; }
+  praySending = true; updatePrayForm(); prayMsg('');
+  try {
+    const res = await prayStore.add(body);
+    prayIn.value = ''; closePray();                                   // 저장된 뒤에만 글을 지움
+    if (validCards([res]).length) setCards([...cardsOn.map(({ slot, design }) => ({ slot, design })), res], true, 0.6);   // 화면이 돌아오면 카드가 내려와 매달림
+    setPrayCount(res.count);
+    cardSend && cardSend();
+  } catch (e) {
+    prayMsg('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+  } finally { praySending = false; updatePrayForm(); }
+}
+praySendBtn.addEventListener('click', submitPray);
+prayCancel.addEventListener('click', closePray);
+treeBtn.addEventListener('click', openPray);
+pray.addEventListener('keydown', e => {
+  e.stopPropagation();
+  if (e.key === 'Escape') { e.preventDefault(); closePray(); }
+  if (e.key === 'Tab') {        // 작성 화면 안에서만 포커스가 돌게
+    const f = [prayIn, prayCancel, praySendBtn].filter(el => !el.disabled), i = f.indexOf(document.activeElement);
+    e.preventDefault(); f[(i + (e.shiftKey ? f.length - 1 : 1)) % f.length].focus();
+  }
+});
+pray.addEventListener('pointerdown', e => { if (e.target === pray) closePray(); });   // 카드 바깥을 누르면 닫힘(글은 남아 있음)
+addEventListener('keydown', e => {
+  if (!entered || prayOpen || typing(e)) return;
+  if (e.key.toLowerCase() === 'e' && !treeBtn.hidden) openPray();
+  if (e.key === 'Enter' && !chatForm.hidden) { e.preventDefault(); chatIn.focus(); }
+});
+// 트리를 누르면(살짝 탭) 작성 화면. 화면을 끄는 드래그와 구분
+const ray = new THREE.Raycaster(), ndc = new THREE.Vector2(); let tap = null;
+canvas.addEventListener('pointerdown', e => { tap = { x: e.clientX, y: e.clientY, t: performance.now() }; });
+canvas.addEventListener('pointerup', e => {
+  if (!tap || !entered || prayOpen || performance.now() - tap.t > 450 || Math.hypot(e.clientX - tap.x, e.clientY - tap.y) > 10) return;
+  ray.setFromCamera(ndc.set(e.clientX / innerWidth * 2 - 1, -(e.clientY / innerHeight) * 2 + 1), camera);
+  if (ray.intersectObject(treeHit).length) openPray();
+});
+
+/* ---------- 채팅 입력 ---------- */
+const chatForm = document.getElementById('chat'), chatIn = document.getElementById('chatIn');
+let lastChat = 0;
+chatIn.addEventListener('focus', () => keys.clear());
+chatIn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') chatIn.blur(); });
+chatIn.addEventListener('keyup', e => e.stopPropagation());
+chatForm.addEventListener('submit', e => {
+  e.preventDefault();
+  const t = cleanMsg(chatIn.value), now = performance.now();
+  if (!t || now - lastChat < 1000) return;                            // 빈 메시지·연속 전송 막기
+  lastChat = now; chatIn.value = '';
+  showBubble(avatar, t);
+  chatSend && chatSend(t);
+});
+
 // 입장 화면
 {
   const inp = document.getElementById('nameIn'), btn = document.getElementById('enter'), ov = document.getElementById('loading');
@@ -1183,11 +1820,16 @@ function tickNet(dt, moving) {
     const t0 = performance.now();
     while (texDone < texTotal && performance.now() - t0 < 8000) { setBar(88 + 11 * texDone / Math.max(1, texTotal), '질감을 입히는 중…'); await new Promise(r => setTimeout(r, 120)); }
     setBar(100); document.getElementById('pbar').hidden = true; ptext.hidden = true; inp.hidden = false; btn.hidden = false; try { inp.focus(); } catch (e) {}
+    let auto = false; try { auto = sessionStorage.getItem('venue-auto') === '1'; sessionStorage.removeItem('venue-auto'); } catch (e) {}
+    if (auto && inp.value.trim()) setTimeout(go, 0);   // 화면이 꺼져 새로 고친 경우 바로 다시 입장
   })();
   const go = () => {
     myName = inp.value.trim().slice(0, 12) || '손님';
     try { localStorage.setItem('venue-name', myName); } catch (e) {}
     myTag = setTag(avatar, myTag, myName); ov.remove(); connect();
+    entered = true; notes.visible = NOTE_N > 0;                       // 입장하면 찬양 시작(동작이 커지고 음표가 피어오름)
+    chatForm.hidden = false; treeBtn.textContent = matchMedia('(pointer: coarse)').matches ? '기도제목 적기' : '기도제목 적기 (E)';
+    refreshCards().then(() => { prayCountEl.hidden = !cardsLoaded; });
     if (document.fonts && document.fonts.load) document.fonts.load('64px "SarangHaeAdeul"', myName).then(() => { myTag = setTag(avatar, myTag, myName); for (const o of others.values()) if (o.name) o.tag = setTag(o.p.g, o.tag, o.name); }).catch(() => {});
   };
   btn.addEventListener('click', go); inp.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') go(); }); inp.addEventListener('keyup', e => e.stopPropagation());

@@ -1,0 +1,12 @@
+name = "worship-venue-relay"
+main = "worker.js"
+compatibility_date = "2024-11-01"
+
+[[durable_objects.bindings]]
+name = "HALL"
+class_name = "Hall"
+
+# 무료 요금제는 SQLite 방식 Durable Object만 쓸 수 있음
+[[migrations]]
+tag = "v1"
+new_sqlite_classes = ["Hall"]

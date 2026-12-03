@@ -3,3 +3,5 @@ node_modules/
 *.zip
 .DS_Store
 shots/
+.wrangler/
+node_modules/
