@@ -65,3 +65,48 @@ grant execute on function public.venue_prayer_cards() to anon, authenticated;
 grant execute on function public.add_venue_prayer(text) to anon, authenticated;
 
 -- 모든 기도제목 지우고 다시 시작(되돌릴 수 없음):  truncate public.venue_prayers restart identity;
+
+-- ───────────────────────────────────────────────────────────
+-- 2단계(2026-12): 공개·비공개 선택, 교회 소속·이름 + 공개 기도제목 최대 30개 보기
+--  * 공개를 고른 기도제목만 교회·이름·내용이 다른 사람에게 보입니다. 비공개는 지금처럼 저장만 됩니다.
+--  * 위 1단계를 이미 실행했다면 이 아래만 실행해도 됩니다(통째로 다시 실행해도 안전).
+alter table public.venue_prayers add column if not exists is_public boolean not null default false;
+alter table public.venue_prayers add column if not exists church text check (church is null or char_length(church) <= 20);
+alter table public.venue_prayers add column if not exists author text check (author is null or char_length(author) <= 12);
+
+create or replace function public.add_venue_prayer_v2(p_body text, p_public boolean, p_church text, p_name text)
+returns json
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  b text := btrim(coalesce(p_body, ''));
+  ch text := nullif(btrim(coalesce(p_church, '')), '');
+  nm text := nullif(btrim(coalesce(p_name, '')), '');
+  s smallint;
+  d smallint := floor(random() * 4)::smallint;
+begin
+  if char_length(b) < 2 or char_length(b) > 200 or char_length(coalesce(ch, '')) > 20 or char_length(coalesce(nm, '')) > 12 then
+    raise exception 'invalid' using errcode = '22023';
+  end if;
+  lock table public.venue_prayers in share row exclusive mode;
+  select min(g)::smallint into s
+    from generate_series(0, 59) g
+   where not exists (select 1 from public.venue_prayers v where v.slot = g);
+  insert into public.venue_prayers (body, slot, design, is_public, church, author) values (b, s, d, coalesce(p_public, false), ch, nm);
+  return json_build_object('slot', s, 'design', d, 'count', (select count(*) from public.venue_prayers));
+end $$;
+
+-- 공개 기도제목 최근 30개(이름이 없으면 '익명')
+create or replace function public.venue_public_prayers()
+returns json
+language sql stable security definer set search_path = public
+as $$
+  select coalesce(json_agg(x), '[]'::json) from (
+    select coalesce(v.author, '익명') as name, v.church, v.body, v.created_at
+      from public.venue_prayers v where v.is_public order by v.created_at desc limit 30) x
+$$;
+
+revoke all on function public.add_venue_prayer_v2(text, boolean, text, text) from public;
+revoke all on function public.venue_public_prayers() from public;
+grant execute on function public.add_venue_prayer_v2(text, boolean, text, text) to anon, authenticated;
+grant execute on function public.venue_public_prayers() to anon, authenticated;
