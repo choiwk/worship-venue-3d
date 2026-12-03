@@ -181,8 +181,8 @@
     <div id="prayForm" hidden>
       <p class="pl">하나님께 드리고 싶은 기도제목을 작성해보세요.</p>
       <div class="pvis" role="radiogroup" aria-label="공개 여부">
-        <label><input type="radio" name="pvis" value="public"> 공개</label>
-        <label><input type="radio" name="pvis" value="private" checked> 비공개</label>
+        <label><input type="radio" name="pvis" value="public" checked> 공개</label>
+        <label><input type="radio" name="pvis" value="private"> 비공개</label>
       </div>
       <div class="prow">
         <input id="prayChurch" maxlength="20" placeholder="교회 소속" aria-label="교회 소속" autocomplete="off">
@@ -1203,7 +1203,7 @@ function tickBubbles() {
 
 /* ---------- 크리스마스트리: 글자(ASCII)로 만든 트리 ----------
    글자 16개를 그린 그림 한 장을 두고, 점 하나마다 어떤 글자·색·크기로 그릴지 정해 3천여 글자를 한 번에 그림(점 묶음 4개).
-   잎 = 초록 글자(M W @ # % & …), 리본 = 노란 '=', 장식 = 반짝이는 O 0 @, 별 = 금색 * @, 선물 = 색 글자 상자. 새 조명·그림자 없음 */
+   잎 = 초록 글자 15000개(속까지 채움), 가랜드 = 빨강·흰 'o', 불빛 = 여러 색 * + o, 별 = 금색 글자. 공·사탕 지팡이·리본·선물 상자는 진짜 모양. 새 조명·그림자 없음 */
 const tree = new THREE.Group(); tree.position.copy(P(TREE.X, TREE.Y)); dyn.add(tree);
 const TREE_BASE = 0.45, TREE_TOP = 2.85;                      // 잎 글자가 시작·끝나는 높이(m)
 const treeR = y => { if (y < TREE_BASE || y > TREE_TOP) return 0; const u = (y - TREE_BASE) / (TREE_TOP - TREE_BASE), tier = (u * 6) % 1; return TREE.r * (1 - u) * (0.84 + 0.16 * (1 - tier)); };   // 6층 치마 모양(층 아래쪽이 넓게 퍼짐)
@@ -1339,8 +1339,8 @@ let treeStar = null; const popIns = [];   // 쌓이기 연출 때 톡 커지며 
   blockers.push([TREE.X, TREE.Y, 1.15]);
 }
 
-/* ---------- 기도제목을 적으면: 트리에서 글자(ASCII)들이 튀어나와 적은 글의 글자로 바뀌어 트리 옆에 10초간 떠 있다가 사라짐 ----------
-   작성한 사람 화면에만 보임(다른 접속자에게 보내지 않음). 글자들만 흩어져 떠 있고 상자·카드는 없음 */
+/* ---------- 기도제목을 적으면: 트리에서 글자(ASCII)들이 튀어나와 적은 글의 글자로 바뀌어 트리 오른쪽에 편지처럼 줄 맞춰 20초간 떠 있다가 사라짐 ----------
+   작성한 사람 화면에만 보임(다른 접속자에게 보내지 않음). 글자들만 떠 있고 상자·카드는 없음 */
 const WORDS_SEC = 20;   // 날아와 글자로 바뀌기 약 3초 + 머무름 + 마지막 2초 동안 사라짐
 const wordsTex = new THREE.CanvasTexture(document.createElement('canvas'));
 const wordsMat = new THREE.ShaderMaterial({
@@ -1899,7 +1899,7 @@ function tickNet(dt, moving) {     // 움직일 때 초당 약 7번, 가만히 �
   if (key !== lastSent || keepTimer > 20) { lastSent = key; keepTimer = 0; try { net.send(st); } catch (e) {} }
 }
 /* =========================================================
-   기도제목 저장소 — Supabase 함수 2개만 부름(내용은 저장만 하고 아무도 읽어 가지 못함)
+   기도제목 저장소 — Supabase 함수만 부름(표는 직접 못 읽음). 내용은 공개를 고른 것만 venue_public_prayers로 보임
    ========================================================= */
 async function rpc(fn, args) {
   const res = await fetch(`${PRAY_DB.url}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args),
@@ -1962,22 +1962,26 @@ let praySending = false, savedOrbit = null;
 const isPublic = () => document.querySelector('input[name="pvis"]:checked').value === 'public';
 function updateNote() {
   prayNote.textContent = !prayStore.shared ? '지금은 미리보기라 이 기기에서만 카드가 보여요. 내용은 저장하지 않아요.'
-    : isPublic() ? '공개: 교회·이름·기도제목이 이 트리를 찾은 모든 사람에게 보여요.' : '비공개: 저장만 되고 아무에게도 보이지 않아요.';
+    : isPublic() ? '공개: 교회·이름·기도제목이 「카드 꺼내 보기」에서 모든 사람에게 보여요.' : '비공개: 다른 사람에게는 보이지 않고, 이 기기의 「카드 꺼내 보기」에서 나에게만 보여요.';
 }
 document.querySelectorAll('input[name="pvis"]').forEach(r => r.addEventListener('change', updateNote));
 const clean1 = (v, n) => v.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 // 공개 기도제목(최근 30개): 있으면 「작성된 카드 꺼내 보기」 버튼. 글은 textContent로만 넣음(HTML로 해석하지 않음)
 const cardsOut = $p('cardsOut'), cardSky = $p('cardSky'), cardBig = $p('cardBig'), pcard = pray.querySelector('.pcard');
 let publicCards = [];
+// 내가 비공개로 쓴 카드: 서버에서는 아무도 못 읽으므로 이 기기에만 남겨 두고 「꺼내 보기」에서 나에게만 보여 줌
+const MY_KEY = 'venue-my-cards';   // shortcut: 기기를 바꾸면 내 비공개 카드는 안 보임, 여러 기기에서 봐야 하면 로그인 기반으로
+function readMine() { try { const a = JSON.parse(localStorage.getItem(MY_KEY) || '[]'); return Array.isArray(a) ? a.filter(x => x && typeof x.body === 'string').slice(0, 30) : []; } catch (e) { return []; } }
+function saveMine(it) { try { localStorage.setItem(MY_KEY, JSON.stringify([it, ...readMine()].slice(0, 30))); } catch (e) {} }
 async function loadPublicList() {
   cardsOut.hidden = true; prayEmpty.hidden = false; prayEmpty.textContent = '기도제목을 불러오는 중…';
   let list = [];
   try { list = await prayStore.publicList(); } catch (e) { if (!/404/.test(e.message)) { prayEmpty.textContent = '공개 기도제목을 불러오지 못했어요. 잠시 뒤 다시 열어 주세요.'; return; } }   // 404 = 아직 2단계 SQL 등록 전
-  publicCards = list.filter(it => it && typeof it.body === 'string' && it.body.trim()).slice(0, 30);
+  publicCards = [...readMine().map(it => ({ ...it, mine: true })), ...list.filter(it => it && typeof it.body === 'string' && it.body.trim())].slice(0, 30);   // 내 비공개 카드 먼저
   cardsOut.hidden = !publicCards.length; $p('cardsN').textContent = publicCards.length;
-  prayEmpty.textContent = publicCards.length ? `함께 올라온 기도제목 ${publicCards.length}개가 기다리고 있어요.` : '아직 공개된 기도제목이 없어요. 첫 기도제목을 적어 주세요.';
+  prayEmpty.textContent = publicCards.length ? `기도 카드 ${publicCards.length}장이 기다리고 있어요.` : '아직 공개된 기도제목이 없어요. 첫 기도제목을 적어 주세요.';
 }
-const byLine = it => '— ' + [typeof it.name === 'string' && it.name ? it.name : '익명', typeof it.church === 'string' && it.church ? it.church : ''].filter(Boolean).join(' · ');
+const byLine = it => '— ' + [typeof it.name === 'string' && it.name ? it.name : '익명', typeof it.church === 'string' && it.church ? it.church : ''].filter(Boolean).join(' · ') + (it.mine ? ' (나만 보기)' : '');
 function cardInner(it, cls) {
   const inn = document.createElement('span'), txt = document.createElement('span'), by = document.createElement('span');
   inn.className = 'in'; txt.className = 'txt'; by.className = 'by'; by.style.display = txt.style.display = 'block';
@@ -2053,10 +2057,11 @@ async function submitPray() {
   praySending = true; updatePrayForm(); prayMsg('');
   try {
     const church = clean1(prayChurch.value, 20), name = clean1(prayName.value, 12);
-    const res = await prayStore.add(body, { pub: isPublic(), church, name });
+    const pub = isPublic(), res = await prayStore.add(body, { pub, church, name });   // shortcut: 공개 글 검수·도배 제한 없음, 장난 글이 생기면 서버 함수에 횟수 제한·숨김 칸 추가
+    if (!pub) saveMine({ name, church, body });                       // 비공개는 이 기기에만 남겨 나에게 보여 줌(공개는 서버 목록에 바로 있음)
     try { localStorage.setItem('venue-church', church); } catch (e) {}
     prayIn.value = ''; showPrayView(false); closePray();                                   // 저장된 뒤에만 글을 지움
-    setTimeout(() => showPrayerWords(body), 700);                    // 화면이 돌아오면 적은 글이 트리 옆에 10초간 떠오름(내 화면에만)
+    setTimeout(() => showPrayerWords(body), 700);                    // 화면이 돌아오면 적은 글이 트리 오른쪽에 20초간 떠오름(내 화면에만)
     if (validCards([res]).length) setCards([...cardsOn.map(({ slot, design }) => ({ slot, design })), res], true, 0.6, res.slot);   // 화면이 돌아오면 내 카드가 날아가 트리에 달림
     setPrayCount(res.count);
     cardSend && cardSend();
