@@ -164,3 +164,17 @@ end $$;
 revoke all on function public.venue_bad_text(text) from public;
 revoke all on function public.add_venue_prayer(text) from public;
 grant execute on function public.add_venue_prayer(text) to anon, authenticated;
+
+-- ───────────────────────────────────────────────────────────
+-- 4단계(2026-12): 욕설 목록 확장(욕설·초성·패드립·성적 모욕·혐오·협박·영어·영문 자판) + 오탐 예외 + 글자 늘리기
+--  * 화면(index.html 의 BAD_WORDS·BAD_OK·BAD_RE)과 같은 목록. 고치면 둘 다
+--  * 자모 풀어 쓰기(ㅆㅣ발)·띄어 쓰기(시 발)·씨8 은 화면에서만 잡음
+create or replace function public.venue_bad_text(t text)
+returns boolean
+language sql immutable set search_path = public
+as $$
+  with n as (select replace(replace(replace(replace(replace(regexp_replace(lower(coalesce(t, '')), '[0-9[:punct:]]', '', 'g'), '시발점', ' '), '시발역', ' '), '질병신', ' '), '투병신', ' '), '병신속', ' ') as s)
+  select exists (select 1 from n, unnest(array['시발','씨발','씨빨','시빨','쉬발','씨팔','시팔','씨바','씨벌','씨부랄','씨부럴','씨부레','ㅅ발','좆','좃같','좆같','좆나','좆까','좆밥','존나','존내','조낸','졸라게','지랄','염병','니미럴','니미씹','니미씨발','개같은','개같다','개같이','개소리','엿먹','엿같','엿이나먹','제기랄','빌어먹을','젠장','씹새','씹창','씹할','씹년','씹놈','씹새끼','개새끼','개자식','개놈','개수작','씨새끼','새끼야','병신','병씬','븅신','빙신','븅딱','등신','머저리','바보새끼','또라이','돌아이','미친놈','미친년','미친새끼','정신병자','호로새끼','후레자식','후레새끼','쓰레기새끼','인간쓰레기','쓰레기같은','개무식','개멍청','찌질이','멍청아','섹스','후장','딸딸이','창녀','화냥년','개걸레','걸레년','몸파는','니애미','니애비','느금','느개비','니엄마','애미뒤진','애비뒤진','엄마없냐','아빠없냐','부모없냐','애미없는','애비없는','ㅅㅂ','ㅆㅂ','ㅅㅂㄹ','ㅆㅂㄹ','ㅂㅅ','ㅄ','ㄱㅅㄲ','ㄱㅅㅋ','ㄴㄱㅁ','ㄴㅇㅁ','ㅈㄴ','ㅈㄹ','ㅈㄲ','ㅈ같','ㅁㅊ','ㅁㅊㄴ','ㄷㅊ','ㄲㅈ','ㅅㄲ','ㅆㄴ','틀딱','한남충','한녀충','김치녀','된장녀','개저씨','급식충','잼민이','맘충','장애충','호모새끼','짱깨','쪽바리','찐따','죽여버린','죽여버릴','죽여버려','뒤질래','죽고싶냐','패죽','때려죽','칼빵','가만안둬','신상턴','신상털','주소알아낸','너죽었다','신상 턴','신상 털','주소 알아낸','너 죽었다','뒈져','죽어버려','닥쳐','맞을래','fuck','shit','bitch','bastard','asshole','dickhead','pussy','cunt','slut','whore','jackass','dumbass','retard','faggot','sibal','ssibal','tlqkf','qudtls','rotorl']) w where position(w in n.s) > 0)
+      or exists (select 1 from n where n.s ~ '씨+이*[발빨팔벌]|시이+[발빨팔]|조+오+온*나')
+$$;
+revoke all on function public.venue_bad_text(text) from public;
