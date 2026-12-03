@@ -114,7 +114,7 @@ GitHub Pages(`main` 브랜치 루트)로 자동 배포됩니다. `main`에 push�
 | `tex/` | 바닥·벽·기둥 사진 질감 |
 | `fonts/` | 손글씨 글꼴 |
 | `server/` | 50명용 중계 서버(Cloudflare Workers + Durable Object) |
-| `supabase/venue_prayers.sql` | 기도제목 표와 함수(1단계 저장·카드 60장, 2단계 공개·교회·이름) |
+| `supabase/venue_prayers.sql` | 기도제목 표와 함수(1단계 저장·카드 60장, 2단계 공개·교회·이름, 3단계 욕설 거르기) |
 | `vendor/trystero.min.js` | 중계 서버 주소가 없을 때만 쓰는 브라우저끼리 직접 연결(Trystero 0.27, MIT) |
 | `data/venue_3F_plan.json` | 도면 좌표 데이터(mm) |
 | `scripts/screenshot.py` | 시점별 화면 캡처(확인용) |
@@ -122,7 +122,7 @@ GitHub Pages(`main` 브랜치 루트)로 자동 배포됩니다. `main`에 push�
 
 ## 알려진 한계
 
-- 공개 기도제목에 검수·도배 제한이 없습니다. 장난 글은 Supabase 표에서 지워 주세요.
+- 욕설·비난 글은 작성 화면과 Supabase(3단계 SQL) 두 곳에서 낱말 목록으로 막습니다. 목록에 없는 표현이나 도배는 걸러지지 않으니, 그런 글은 Supabase 표에서 지워 주세요. 목록은 `index.html`의 `BAD_WORDS`와 SQL의 `venue_bad_text`에 함께 있습니다.
 - 비공개 「내 카드」는 쓴 기기에만 남습니다(기기를 바꾸면 안 보임).
 - 휴대폰 여러 대(50명)로 동시에 접속한 실측 시험은 아직 하지 않았습니다. 행사 전 5대 이상으로 시험을 권합니다.
 

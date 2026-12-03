@@ -1905,7 +1905,7 @@ async function rpc(fn, args) {
   const res = await fetch(`${PRAY_DB.url}/rest/v1/rpc/${fn}`, { method: 'POST', body: JSON.stringify(args),
     headers: { apikey: PRAY_DB.key, Authorization: 'Bearer ' + PRAY_DB.key, 'Content-Type': 'application/json' } });
   const j = await res.json().catch(() => null);
-  if (!res.ok) throw new Error('http ' + res.status);   // 오류에 기도 내용을 담지 않음(상태 번호만)
+  if (!res.ok) throw new Error(j && j.message === 'blocked' ? 'blocked' : 'http ' + res.status);   // 오류에 기도 내용을 담지 않음(상태 번호만)
   return j;
 }
 const toCount = n => Number.isInteger(n) && n >= 0 ? n : 0;
@@ -1916,7 +1916,7 @@ const prayStore = PRAY_DB.key ? {
   add: async (body, opt) => {
     let r;
     try { r = await rpc('add_venue_prayer_v2', { p_body: body, p_public: opt.pub, p_church: opt.church, p_name: opt.name }); }
-    catch (e) { if (opt.pub) throw e; r = await rpc('add_venue_prayer', { p_body: body }); }   // 새 SQL 등록 전이면 비공개만 예전 방식으로 저장
+    catch (e) { if (opt.pub || e.message === 'blocked') throw e; r = await rpc('add_venue_prayer', { p_body: body }); }   // 새 SQL 등록 전이면 비공개만 예전 방식으로 저장
     r = r || {}; return { slot: r.slot ?? null, design: r.design, count: toCount(r.count) };
   },
   publicList: async () => { const r = await rpc('venue_public_prayers', {}); return Array.isArray(r) ? r.slice(0, 30) : []; },
@@ -1966,6 +1966,19 @@ function updateNote() {
 }
 document.querySelectorAll('input[name="pvis"]').forEach(r => r.addEventListener('change', updateNote));
 const clean1 = (v, n) => v.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
+/* 욕설·비난 글 거르기. 같은 목록이 supabase/venue_prayers.sql 의 venue_bad_text 에도 있음(고치면 둘 다)
+   숫자·기호를 끼운 것(시1발)과 한 글자씩 띄운 것(시 발)도 잡고, 두 글자 이상 단어끼리는 붙이지 않아 「질병 신속히」 같은 글은 통과 */
+const BAD_WORDS = ['시발', '씨발', '씨빨', '시빨', '쉬발', '씨팔', '시팔', 'ㅅㅂ', 'ㅆㅂ', 'ㅅ발', '씹새', '씹창', '씹할', '씹년', '좆', '존나', '존내', '졸라게',
+  '병신', '븅신', '빙신', 'ㅂㅅ', 'ㅄ', '개새끼', '씨새끼', '새끼야', 'ㅅㄲ', 'ㄱㅅㄲ', '미친놈', '미친년', '미친새끼', 'ㅁㅊ', '지랄', 'ㅈㄹ', 'ㅈㄴ', '닥쳐', '엿먹', '염병', '등신',
+  '니애미', '니애비', '느금', '느개비', '틀딱', '한남충', '한녀충', '김치녀', '급식충', '맘충', '찐따', '쓰레기같은', '쓰레기새끼', '멍청아', '뒈져', '죽어버려',
+  'fuck', 'shit', 'bitch', 'asshole', 'bastard'];
+function hasBadWords(text) {
+  const toks = text.toLowerCase().split(/\s+/).map(w => w.replace(/[0-9\p{P}\p{S}]/gu, '')).filter(Boolean), merged = [];
+  for (const w of toks) { if (w.length === 1 && merged.length && merged[merged.length - 1].single) { merged[merged.length - 1].w += w; } else merged.push({ w, single: w.length === 1 }); }
+  const t = merged.map(m => m.w).join(' ');
+  return BAD_WORDS.some(b => t.includes(b));
+}
+console.assert(hasBadWords('시1발') && hasBadWords('시 발 놈') && hasBadWords('너 병신이냐') && !hasBadWords('질병 신속히 낫게') && !hasBadWords('새해 소망') && !hasBadWords('말씀을 꼭꼭 씹어'), 'hasBadWords');
 // 공개 기도제목(최근 30개): 있으면 「작성된 카드 꺼내 보기」 버튼. 글은 textContent로만 넣음(HTML로 해석하지 않음)
 const cardsOut = $p('cardsOut'), cardSky = $p('cardSky'), cardBig = $p('cardBig'), pcard = pray.querySelector('.pcard');
 let publicCards = [];
@@ -2054,6 +2067,7 @@ async function submitPray() {
   if (praySending) return;
   const body = prayIn.value.trim();
   if (body.replace(/\s+/g, '').length < 2) { prayMsg('기도제목을 두 글자 이상 적어 주세요.'); prayIn.focus(); return; }
+  if ([body, prayChurch.value, prayName.value].some(hasBadWords)) { prayMsg('욕설이나 비난하는 말이 있어 올릴 수 없어요. 고운 말로 고쳐 주세요.'); prayIn.focus(); return; }
   praySending = true; updatePrayForm(); prayMsg('');
   try {
     const church = clean1(prayChurch.value, 20), name = clean1(prayName.value, 12);
@@ -2066,7 +2080,7 @@ async function submitPray() {
     setPrayCount(res.count);
     cardSend && cardSend();
   } catch (e) {
-    prayMsg('저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
+    prayMsg(e.message === 'blocked' ? '욕설이나 비난하는 말이 있어 올릴 수 없어요. 고운 말로 고쳐 주세요.' : '저장하지 못했어요. 인터넷 연결을 확인하고 다시 눌러 주세요.');
   } finally { praySending = false; updatePrayForm(); }
 }
 praySendBtn.addEventListener('click', submitPray);

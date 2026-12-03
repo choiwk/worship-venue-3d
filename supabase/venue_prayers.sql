@@ -110,3 +110,57 @@ revoke all on function public.add_venue_prayer_v2(text, boolean, text, text) fro
 revoke all on function public.venue_public_prayers() from public;
 grant execute on function public.add_venue_prayer_v2(text, boolean, text, text) to anon, authenticated;
 grant execute on function public.venue_public_prayers() to anon, authenticated;
+
+-- ───────────────────────────────────────────────────────────
+-- 3단계(2026-12): 욕설·비난 글 거르기. 화면(index.html 의 BAD_WORDS)과 같은 목록, 고치면 둘 다
+--  * 숫자·기호를 지운 뒤 낱말 목록 중 하나라도 들어 있으면 저장하지 않고 'blocked' 오류
+create or replace function public.venue_bad_text(t text)
+returns boolean
+language sql immutable set search_path = public
+as $$
+  select exists (
+    select 1 from unnest(array[
+      '시발','씨발','씨빨','시빨','쉬발','씨팔','시팔','ㅅㅂ','ㅆㅂ','ㅅ발','씹새','씹창','씹할','씹년','좆','존나','존내','졸라게',
+      '병신','븅신','빙신','ㅂㅅ','ㅄ','개새끼','씨새끼','새끼야','ㅅㄲ','ㄱㅅㄲ','미친놈','미친년','미친새끼','ㅁㅊ','지랄','ㅈㄹ','ㅈㄴ','닥쳐','엿먹','염병','등신',
+      '니애미','니애비','느금','느개비','틀딱','한남충','한녀충','김치녀','급식충','맘충','찐따','쓰레기같은','쓰레기새끼','멍청아','뒈져','죽어버려',
+      'fuck','shit','bitch','asshole','bastard']) w
+    where position(w in regexp_replace(lower(coalesce(t, '')), '[0-9[:punct:]]', '', 'g')) > 0)
+$$;
+
+create or replace function public.add_venue_prayer_v2(p_body text, p_public boolean, p_church text, p_name text)
+returns json
+language plpgsql volatile security definer set search_path = public
+as $$
+declare
+  b text := btrim(coalesce(p_body, ''));
+  ch text := nullif(btrim(coalesce(p_church, '')), '');
+  nm text := nullif(btrim(coalesce(p_name, '')), '');
+  s smallint;
+  d smallint := floor(random() * 4)::smallint;
+begin
+  if char_length(b) < 2 or char_length(b) > 200 or char_length(coalesce(ch, '')) > 20 or char_length(coalesce(nm, '')) > 12 then
+    raise exception 'invalid' using errcode = '22023';
+  end if;
+  if public.venue_bad_text(b) or public.venue_bad_text(ch) or public.venue_bad_text(nm) then
+    raise exception 'blocked' using errcode = '22023';
+  end if;
+  lock table public.venue_prayers in share row exclusive mode;
+  select min(g)::smallint into s
+    from generate_series(0, 59) g
+   where not exists (select 1 from public.venue_prayers v where v.slot = g);
+  insert into public.venue_prayers (body, slot, design, is_public, church, author) values (b, s, d, coalesce(p_public, false), ch, nm);
+  return json_build_object('slot', s, 'design', d, 'count', (select count(*) from public.venue_prayers));
+end $$;
+
+-- 예전 함수(비공개 저장)도 같은 검사
+create or replace function public.add_venue_prayer(p_body text)
+returns json
+language plpgsql volatile security definer set search_path = public
+as $$
+begin
+  return public.add_venue_prayer_v2(p_body, false, null, null);
+end $$;
+
+revoke all on function public.venue_bad_text(text) from public;
+revoke all on function public.add_venue_prayer(text) from public;
+grant execute on function public.add_venue_prayer(text) to anon, authenticated;
