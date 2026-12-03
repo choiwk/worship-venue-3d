@@ -228,7 +228,7 @@ const SHOW = {
 const TREE = { X: 19.8, Y: 13.9, r: 1.0, clear: 2.3, near: 3.2 };
 /* 기도제목 저장소: 메인 사이트(Worship_Concert)와 같은 Supabase 프로젝트. 표·함수 만들기는 supabase/venue_prayers.sql
    key = 공개용 anon 키(브라우저에 보여도 되는 키). 비어 있으면 이 기기에만 저장하는 미리보기 모드로 동작 */
-const PRAY_DB = { url: 'https://kjlaluzoeygsqojnioce.supabase.co', key: '' };
+const PRAY_DB = { url: 'https://kjlaluzoeygsqojnioce.supabase.co', key: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImtqbGFsdXpvZXlnc3Fvam5pb2NlIiwicm9sZSI6ImFub24iLCJpYXQiOjE3OTA5NDU1NDgsImV4cCI6MjEwNjUyMTU0OH0.3x7k6VygIw7JSMcP4MhKP0NKuJ4J48Vzs64SU3Uz6Vg' };
 const CARD_MAX = 60;   // 트리에 달리는 카드 최대 수 (기도제목 접수는 제한 없음)
 const L = VENUE.length, Wd = VENUE.width, HW = Wd / 2, C = SHOW.center;
 const P = (X, Y, h = 0) => new THREE.Vector3(X, h, -Y);
