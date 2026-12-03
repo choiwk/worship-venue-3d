@@ -1844,7 +1844,7 @@ const myState = moving => ({ n: myName, k: myLook, x: +avatar.position.x.toFixed
 const lastFrom = new Map();
 function onChat(id, m) {           // 채팅: 보낸 사람 머리 위 말풍선. 너무 잦은 메시지는 무시
   const now = performance.now(), o = others.get(id), t = cleanMsg(m);
-  if (!o || !t || now - (lastFrom.get(id) || 0) < 800) return;
+  if (!o || !t || now - (lastFrom.get(id) || 0) < 800 || hasBadWords(t)) return;   // 욕설은 받아도 띄우지 않음
   lastFrom.set(id, now); showBubble(o.p.g, t);
 }
 /* 중계 서버 연결: 끊기면 1·2·4…최대 10초 간격으로 다시 연결, 다시 붙으면 다른 사람 목록을 새로 받음 */
@@ -1968,7 +1968,7 @@ document.querySelectorAll('input[name="pvis"]').forEach(r => r.addEventListener(
 const clean1 = (v, n) => v.replace(/[\u0000-\u001f\u007f]/g, '').replace(/\s+/g, ' ').trim().slice(0, n);
 /* 욕설·비난 글 거르기. 같은 목록이 supabase/venue_prayers.sql 의 venue_bad_text 에도 있음(고치면 둘 다)
    숫자·기호를 끼운 것(시1발)과 한 글자씩 띄운 것(시 발)도 잡고, 두 글자 이상 단어끼리는 붙이지 않아 「질병 신속히」 같은 글은 통과 */
-const BAD_WORDS = ['시발', '씨발', '씨빨', '시빨', '쉬발', '씨팔', '시팔', '씨바', '씨벌', '씨부랄', '씨부럴', '씨부레', 'ㅅ발', '좆', '좃같', '좆같', '좆나', '좆까', '좆밥', '존나', '존내', '조낸', '졸라게', '지랄', '염병', '니미럴', '니미씹', '니미씨발', '개같은', '개같다', '개같이', '개소리', '엿먹', '엿같', '엿이나먹', '제기랄', '빌어먹을', '젠장', '씹새', '씹창', '씹할', '씹년', '씹놈', '씹새끼', '개새끼', '개자식', '개놈', '개수작', '씨새끼', '새끼야', '병신', '병씬', '븅신', '빙신', '븅딱', '등신', '머저리', '바보새끼', '또라이', '돌아이', '미친놈', '미친년', '미친새끼', '정신병자', '호로새끼', '후레자식', '후레새끼', '쓰레기새끼', '인간쓰레기', '쓰레기같은', '개무식', '개멍청', '찌질이', '멍청아', '섹스', '후장', '딸딸이', '창녀', '화냥년', '개걸레', '걸레년', '몸파는', '니애미', '니애비', '느금', '느개비', '니엄마', '애미뒤진', '애비뒤진', '엄마없냐', '아빠없냐', '부모없냐', '애미없는', '애비없는', 'ㅅㅂ', 'ㅆㅂ', 'ㅅㅂㄹ', 'ㅆㅂㄹ', 'ㅂㅅ', 'ㅄ', 'ㄱㅅㄲ', 'ㄱㅅㅋ', 'ㄴㄱㅁ', 'ㄴㅇㅁ', 'ㅈㄴ', 'ㅈㄹ', 'ㅈㄲ', 'ㅈ같', 'ㅁㅊ', 'ㅁㅊㄴ', 'ㄷㅊ', 'ㄲㅈ', 'ㅅㄲ', 'ㅆㄴ', '틀딱', '한남충', '한녀충', '김치녀', '된장녀', '개저씨', '급식충', '잼민이', '맘충', '장애충', '호모새끼', '짱깨', '쪽바리', '찐따', '죽여버린', '죽여버릴', '죽여버려', '뒤질래', '죽고싶냐', '패죽', '때려죽', '칼빵', '가만안둬', '신상턴', '신상털', '주소알아낸', '너죽었다', '신상 턴', '신상 털', '주소 알아낸', '너 죽었다', '뒈져', '죽어버려', '닥쳐', '맞을래', 'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dickhead', 'pussy', 'cunt', 'slut', 'whore', 'jackass', 'dumbass', 'retard', 'faggot', 'sibal', 'ssibal', 'tlqkf', 'qudtls', 'rotorl'];
+const BAD_WORDS = ['시발', '씨발', '씨빨', '시빨', '쉬발', '씨팔', '시팔', '씨바', '씨벌', '씨부랄', '씨부럴', '씨부레', 'ㅅ발', '좆', '좃같', '좆같', '좆나', '좆까', '좆밥', '존나', '존내', '조낸', '졸라게', '지랄', '염병', '니미럴', '니미씹', '니미씨발', '개같은', '개같다', '개같이', '개소리', '엿먹', '엿같', '엿이나먹', '제기랄', '빌어먹을', '젠장', '씹새', '씹창', '씹할', '씹년', '씹놈', '씹새끼', '개새끼', '개자식', '개놈', '개수작', '씨새끼', '새끼야', '병신', '병씬', '븅신', '빙신', '븅딱', '등신', '머저리', '바보새끼', '또라이', '돌아이', '미친놈', '미친년', '미친새끼', '정신병자', '호로새끼', '후레자식', '후레새끼', '쓰레기새끼', '인간쓰레기', '쓰레기같은', '개무식', '개멍청', '찌질이', '멍청아', '섹스', '후장', '딸딸이', '창녀', '화냥년', '개걸레', '걸레년', '몸파는', '니애미', '니애비', '느금', '느개비', '니엄마', '애미뒤진', '애비뒤진', '엄마없냐', '아빠없냐', '부모없냐', '애미없는', '애비없는', 'ㅅㅂ', 'ㅆㅂ', 'ㅅㅂㄹ', 'ㅆㅂㄹ', 'ㅂㅅ', 'ㅄ', 'ㄱㅅㄲ', 'ㄱㅅㅋ', 'ㄴㄱㅁ', 'ㄴㅇㅁ', 'ㅈㄴ', 'ㅈㄹ', 'ㅈㄲ', 'ㅈ같', 'ㅁㅊ', 'ㅁㅊㄴ', 'ㄷㅊ', 'ㄲㅈ', 'ㅅㄲ', 'ㅆㄴ', '틀딱', '한남충', '한녀충', '김치녀', '된장녀', '개저씨', '급식충', '잼민이', '맘충', '장애충', '호모새끼', '짱깨', '쪽바리', '찐따', '죽여버린', '죽여버릴', '죽여버려', '뒤질래', '죽고싶냐', '패죽', '때려죽', '칼빵', '가만안둬', '신상턴', '신상털', '주소알아낸', '너죽었다', '신상 턴', '신상 털', '주소 알아낸', '너 죽었다', '뒈져', '죽어버려', '닥쳐', '맞을래', 'fuck', 'shit', 'bitch', 'bastard', 'asshole', 'dickhead', 'pussy', 'cunt', 'slut', 'whore', 'jackass', 'dumbass', 'retard', 'faggot', 'sibal', 'ssibal', 'tlqkf', 'qudtls', 'rotorl', '사이비', '싸이비', '종교단', '예수쟁이', '악마', '정신병', '소름돋네', '집단'];   // 마지막 8개: 사용자 추가 요청(사이비·악마·집단 등)
 const BAD_OK = ['시발점', '시발역', '질병신', '투병신', '병신속'];   // 오탐 방지: 이 말은 지운 뒤 검사(새로운 시발점, 질병 신속히 …)
 const BAD_RE = /씨+이*[발빨팔벌]|시이+[발빨팔]|조+오+온*나/;                                    // 글자 늘리기(씨이이발, 조오오온나)
 const JA_L = 'ㄱㄲㄴㄷㄸㄹㅁㅂㅃㅅㅆㅇㅈㅉㅊㅋㅌㅍㅎ', JA_V = 'ㅏㅐㅑㅒㅓㅔㅕㅖㅗㅘㅙㅚㅛㅜㅝㅞㅟㅠㅡㅢㅣ';
@@ -2119,12 +2119,14 @@ canvas.addEventListener('pointerup', e => {
 const chatForm = document.getElementById('chat'), chatIn = document.getElementById('chatIn');
 let lastChat = 0;
 chatIn.addEventListener('focus', () => keys.clear());
+chatIn.addEventListener('input', () => chatIn.setCustomValidity(''));
 chatIn.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') chatIn.blur(); });
 chatIn.addEventListener('keyup', e => e.stopPropagation());
 chatForm.addEventListener('submit', e => {
   e.preventDefault();
   const t = cleanMsg(chatIn.value), now = performance.now();
   if (!t || now - lastChat < 1000) return;                            // 빈 메시지·연속 전송 막기
+  if (hasBadWords(t)) { chatIn.setCustomValidity('욕설이나 비난하는 말은 보낼 수 없어요. 고운 말로 고쳐 주세요.'); chatIn.reportValidity(); return; }
   lastChat = now; chatIn.value = '';
   showBubble(avatar, t);
   chatSend && chatSend(t);
