@@ -111,7 +111,7 @@ GitHub Pages(`main` 브랜치 루트)로 자동 배포됩니다. `main`에 push�
 | 경로 | 내용 |
 |---|---|
 | `index.html` | 3D 페이지 전체(Three.js r160, CDN). 빌드 없음 |
-| `tex/` | 바닥·벽·기둥 사진 질감 |
+| `tex/` | 바닥·벽·기둥 사진 질감, 러그 무늬(`rug.webp`) |
 | `fonts/` | 손글씨 글꼴 |
 | `server/` | 50명용 중계 서버(Cloudflare Workers + Durable Object) |
 | `supabase/venue_prayers.sql` | 기도제목 표와 함수(1단계 저장·카드 60장, 2단계 공개·교회·이름, 3~5단계 욕설 거르기) |

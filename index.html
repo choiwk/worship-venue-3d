@@ -25,9 +25,8 @@
     white-space:nowrap;scrollbar-width:none;touch-action:pan-x}
   .bar::-webkit-scrollbar{display:none}
   #views{top:10px}
-  button{font:inherit;font-size:17px;color:#eee;background:rgba(18,16,14,.72);flex:0 0 auto;
-    border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 12px;cursor:pointer;
-    -webkit-backdrop-filter:blur(6px);backdrop-filter:blur(6px)}
+  button{font:inherit;font-size:17px;color:#eee;background:rgba(18,16,14,.84);flex:0 0 auto;   /* 배경 흐림(backdrop-filter)은 3D 화면 위에서 매 프레임 다시 계산돼 가장 느린 부분이라 뺐다 */
+    border:1px solid rgba(255,255,255,.18);border-radius:999px;padding:7px 12px;cursor:pointer}
   button.on{background:#e9e4da;color:#191613;border-color:#e9e4da;font-weight:600}
   #joy{position:fixed;right:22px;bottom:26px;width:124px;height:124px;border-radius:50%;
     background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.22);z-index:5;touch-action:none}
@@ -313,6 +312,7 @@ renderer.outputColorSpace = THREE.SRGBColorSpace;
 renderer.toneMapping = THREE.ACESFilmicToneMapping;
 renderer.shadowMap.enabled = true;
 renderer.shadowMap.type = THREE.PCFSoftShadowMap;
+renderer.shadowMap.autoUpdate = false;   // 그림자 지도(3장)는 3프레임에 한 번만 다시 그린다(아래 loop). 매 프레임 그리던 것이 두 번째로 큰 비용
 const scene = new THREE.Scene();
 scene.background = new THREE.Color(0x050404);
 scene.fog = new THREE.FogExp2(0x0b0907, 0.009);
@@ -805,51 +805,9 @@ const blockers = [];
 { // 페르시아 무늬 러그 6장 (270 × 200cm, 다크브라운)을 2×3으로 붙여 5.4 × 6.0m
   // 사용자 사진의 러그(다크브라운): 메달리온 없이 바탕 전체에 잔꽃·팔메트가 고르게 깔린 올오버 무늬,
   // 아이보리 넓은 테두리(빽빽한 꽃 덩굴) 양옆으로 짙은 가는 띠, 맨 바깥은 자줏빛 감침. 1px ≈ 2mm
-  const tRug = mkTex(1350, 1000, (g, w, h) => {
-    const field = '#381a1c', guard = '#2a1719', bind = '#3a1a26', cream = '#d6c8ad', ivory = '#c9b797', tan = '#b08560',
-          rust = '#8a4630', red = '#6a2127', navy = '#26313f', teal = '#4c6c70', dark = '#1b1214';
-    const R = (a, b) => a + Math.random() * (b - a), pick = a => a[Math.random() * a.length | 0];
-    const fill = (c, m) => { g.fillStyle = c; g.fillRect(m, m, w - 2 * m, h - 2 * m); };
-    const blob = (x, y, rx, ry, an, c) => { g.fillStyle = c; g.beginPath(); g.ellipse(x, y, rx, ry, an, 0, 6.3); g.fill(); };
-    const rosette = (x, y, r, petal, mid, n = 6) => { for (let k = 0; k < n; k++) { const an = k / n * 6.283; blob(x + Math.cos(an) * r * 0.55, y + Math.sin(an) * r * 0.55, r * 0.42, r * 0.26, an, petal); } blob(x, y, r * 0.28, r * 0.28, 0, mid); };
-    const palmette = (x, y, r) => {   // 사진 바탕의 큰 꽃: 아이보리 바깥 꽃잎 → 청록·남색 속 → 붉은 가운데, 짙은 테 점
-      for (let k = 0; k < 12; k++) { const an = k / 12 * 6.283; blob(x + Math.cos(an) * r * 0.78, y + Math.sin(an) * r * 0.78, r * 0.3, r * 0.17, an, k % 2 ? cream : ivory); }
-      blob(x, y, r * 0.62, r * 0.62, 0, dark);
-      for (let k = 0; k < 8; k++) { const an = k / 8 * 6.283 + 0.2; blob(x + Math.cos(an) * r * 0.38, y + Math.sin(an) * r * 0.38, r * 0.22, r * 0.13, an, k % 2 ? teal : navy); }
-      blob(x, y, r * 0.2, r * 0.2, 0, rust); blob(x, y, r * 0.09, r * 0.09, 0, cream);
-    };
-    const leaf = (x, y, r, an, c) => { blob(x, y, r, r * 0.38, an, c); g.strokeStyle = dark; g.lineWidth = 1; g.beginPath(); g.moveTo(x - Math.cos(an) * r * 0.8, y - Math.sin(an) * r * 0.8); g.lineTo(x + Math.cos(an) * r * 0.8, y + Math.sin(an) * r * 0.8); g.stroke(); };
-    const vine = (x, y, len, an, c) => { g.strokeStyle = c; g.lineWidth = 1.6; g.beginPath(); for (let t = 0; t <= 1; t += 0.1) { const b = an + Math.sin(t * 5) * 0.5; g.lineTo(x + Math.cos(b) * len * t, y + Math.sin(b) * len * t); } g.stroke(); };
-    const B = 14, O = 30, Wb = 118, I = 30, L = 6;   // 감침, 바깥 가는 띠, 아이보리 테두리, 안쪽 가는 띠, 크림 선
-    fill(bind, 0); fill(guard, B); fill(ivory, B + O); fill(guard, B + O + Wb); fill(cream, B + O + Wb + I);
-    const fx = B + O + Wb + I + L; fill(field, fx);
-    // 바탕: 큰 꽃을 엇갈린 격자로, 사이를 덩굴·잎·잔꽃으로 채움
-    g.save(); g.beginPath(); g.rect(fx, fx, w - 2 * fx, h - 2 * fx); g.clip();
-    for (let i = 0; i < 260; i++) vine(R(fx, w - fx), R(fx, h - fx), R(30, 70), R(0, 6.3), Math.random() < 0.6 ? rust : tan);
-    for (let y = fx + 40, row = 0; y < h - fx + 40; y += 108, row++) for (let x = fx + 40 + (row % 2) * 70; x < w - fx + 40; x += 140) {
-      palmette(x + R(-6, 6), y + R(-6, 6), R(26, 34));
-      for (let k = 0; k < 4; k++) { const an = k * 1.57 + 0.78; leaf(x + Math.cos(an) * 44, y + Math.sin(an) * 40, 13, an, pick([tan, teal, rust])); }
-    }
-    for (let i = 0; i < 900; i++) { const x = R(fx, w - fx), y = R(fx, h - fx); rosette(x, y, R(6, 13), pick([cream, ivory, tan, tan, teal, navy]), pick([red, rust, navy, dark])); }
-    g.restore();
-    // 아이보리 테두리: 빽빽한 꽃과 잎(붉은·남색·녹청)
-    const inBand = (x, y) => { const a = B + O, b = B + O + Wb; return (x > a && x < w - a && y > a && y < h - a) && !(x > b && x < w - b && y > b && y < h - b); };
-    for (let i = 0; i < 9000; i++) {
-      const x = R(0, w), y = R(0, h); if (!inBand(x, y)) continue;
-      const t = Math.random();
-      if (t < 0.15) palmette(x, y, R(16, 26)); else if (t < 0.55) rosette(x, y, R(9, 17), pick([red, rust, navy, teal, dark]), pick([ivory, dark]));
-      else leaf(x, y, R(10, 17), R(0, 6.3), pick([teal, navy, rust, red, dark]));
-    }
-    // 짙은 가는 띠: 작은 꽃이 일정하게 줄지어
-    const guardRow = (m) => { for (const [ax, ay, bx, by] of [[m, m, w - m, m], [m, h - m, w - m, h - m], [m, m, m, h - m], [w - m, m, w - m, h - m]]) { const len = Math.hypot(bx - ax, by - ay); for (let t = 0; t < len; t += 24) { const x = ax + (bx - ax) * t / len, y = ay + (by - ay) * t / len; rosette(x, y, 8, (t / 24) % 2 < 1 ? ivory : tan, red, 6); } } };
-    guardRow(B + O / 2); guardRow(B + O + Wb + I / 2);
-    // 짧은 털 결: 살짝 흐리게 하고 점 노이즈 (사진처럼 무늬 가장자리가 보송하게)
-    const cp = document.createElement('canvas'); cp.width = w; cp.height = h; cp.getContext('2d').drawImage(g.canvas, 0, 0);
-    g.filter = 'blur(0.7px)'; g.drawImage(cp, 0, 0); g.filter = 'none';
-    speckle(g, w, h, 60000, 20, 220, 0.09);
-  });
-  tRug.wrapS = tRug.wrapT = THREE.ClampToEdgeWrapping;
-  const side = std({ color: 0x3a1a26, roughness: 1 }), rugMat = [side, side, std({ map: tRug, roughness: 0.92 }), side, side, side];
+  // 무늬는 tex/rug.webp: 예전에 불러올 때마다 캔버스에 수만 번 그리던 것을 한 번 구워 둔 그림(그리던 코드는 git 기록 v0.29에 있음)
+  const rugTop = std({ color: 0x3a1a26, roughness: 0.92 }); photo(rugTop, 'map', 'rug.webp', 1, 1);
+  const side = std({ color: 0x3a1a26, roughness: 1 }), rugMat = [side, side, rugTop, side, side, side];
   const { w, d } = SHOW.rug;
   const under = new THREE.Mesh(new THREE.BoxGeometry(SHOW.underlay[0], 0.004, SHOW.underlay[1]), std({ color: 0x2a211c, roughness: 1 })); under.position.copy(P(C.X, C.Y, 0.008)); under.receiveShadow = true; dyn.add(under);
   // 6장을 가로 2 × 세로 3으로 (반은 180° 돌려 놓아 이음매 무늬가 덜 똑같아 보이게)
@@ -1760,10 +1718,11 @@ renderer.setAnimationLoop(() => {
   if (crowd.visible && frame % 2 === 0) updateCrowd(t);
   animatePerformers(t, dt); tickNotes(dt, t); tickTree(t); tickWords(); tickBubbles();
   tickLyrics(t);
+  if (frame % 3 === 0) renderer.shadowMap.needsUpdate = true;
   if (usePost) { film.uniforms.time.value = t; composer.render(dt); } else renderer.render(scene, camera);
   frame++;
-  // 느린 기기 자동 대응: 후보정·그림자·해상도 낮추기
-  if (!degraded && frame > 20 && frame <= 110) { slowAcc += dt; slowN++; if (frame === 110 && slowAcc / slowN > 0.036) { degraded = true; usePost = false; shadowsOn = false; renderer.setPixelRatio(1); resize(); standSpots.forEach(sp => sp.castShadow = false); key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } }
+  // 느린 기기 자동 대응: 후보정·그림자·해상도 낮추기(30프레임만 보고 정한다. 예전 110프레임은 느린 기기에서 30초 가까이 버벅였다)
+  if (!degraded && frame > 8 && frame <= 38) { slowAcc += dt; slowN++; if (frame === 38 && slowAcc / slowN > 0.036) { degraded = true; usePost = false; shadowsOn = false; renderer.setPixelRatio(1); resize(); standSpots.forEach(sp => sp.castShadow = false); key.shadow.mapSize.set(1024, 1024); if (key.shadow.map) { key.shadow.map.dispose(); key.shadow.map = null; } } }
 });
 window.__dbg = { avatar, look: (y, p) => { yaw = y; pitch = p; }, build: () => glyphMat.uniforms.uBuild.value, words: s => showPrayerWords(s), cards: list => { publicCards = list; cardsOut.hidden = false; $p('cardsN').textContent = list.length; }, flyCard: () => { const used = new Set(cardsOn.map(c => c.slot)); let s = 0; while (used.has(s)) s++; setCards([...cardsOn.map(({ slot, design }) => ({ slot, design })), { slot: s, design: 1 }], true, 0, s); return s; } };
 // 그래픽이 꺼지면(휴대폰 메모리 부족 등) 검은 화면으로 멈추지 않게: 안내를 띄우고 되살아나길 기다렸다가, 4초 안에 안 되면 새로 고침 후 자동 입장
